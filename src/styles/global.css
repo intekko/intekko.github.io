@@ -173,7 +173,6 @@ a.card:hover, .card--hover:hover { box-shadow: var(--shadow); border-color: #D5D
 /* Аккредитации */
 .accr__logo { height: 64px; display: flex; align-items: center; margin-bottom: 16px; }
 .accr__logo img { max-height: 64px; width: auto; }
-.accr__logo .mchs { width: 56px; height: 56px; border-radius: 50%; background: var(--navy-900); color: #FFD15C; display: flex; align-items: center; justify-content: center; font: 700 13px var(--font-head); }
 .accr-note { display: flex; gap: 10px; align-items: center; margin-top: 18px; padding: 12px 16px; background: #EAF0F7; border-radius: 10px; font-size: 14.5px; color: var(--navy-900); }
 
 /* Направления */
@@ -371,7 +370,6 @@ a.course-row__title:hover { color: var(--red-600); }
 .footer__logo img { height: 28px; width: auto; margin-bottom: 16px; }
 .footer__accr { display: flex; gap: 10px; margin-top: 18px; align-items: center; }
 .footer__accr img { height: 40px; width: auto; border-radius: 6px; background: #fff; padding: 3px; }
-.footer__accr .mchs { width: 40px; height: 40px; border-radius: 50%; background: #FFD15C; color: var(--navy-900); display: flex; align-items: center; justify-content: center; font: 700 10px var(--font-head); }
 .footer__bottom { border-top: 1px solid rgba(255,255,255,.1); margin-top: 36px; padding-top: 20px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 14px; }
 @media (max-width: 900px) { .footer__grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .footer__grid { grid-template-columns: 1fr; } }
