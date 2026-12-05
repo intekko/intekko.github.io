@@ -10,9 +10,21 @@
 ## Боевой хостинг hoster.kz
 1. Тариф: PHP ≥ 8.1 (curl, json, mbstring), Let's Encrypt, SFTP, cron, SMTP, `.htaccess`.
 2. Скопировать `config/config.example.php` в `config.php` **вне webroot** (уровнем выше `public_html`) и заполнить: вебхук Bitrix24 (`crm.lead.add`), SMTP, ключ SmartCaptcha. Сначала `bitrix_dry_run => true`.
-3. В GitHub → Settings → Secrets: `SFTP_HOST`, `SFTP_USER`, `SFTP_PASSWORD`, `SFTP_PATH`; запустить workflow «Deploy to hoster.kz (SFTP)».
+3. В GitHub → Settings → Secrets: `SFTP_HOST`, `SFTP_USER`, `SFTP_PASSWORD`, `SFTP_PATH`; запустить workflow «Deploy to hoster.kz (SFTP)» (см. «Что делает деплой»).
 4. Проверить на `new.intekko.kz`: тестовая заявка → лид в Bitrix24 со всеми полями и UTM; при отключённом Bitrix — письмо на sales@intekko.kz.
 5. Перенести DNS intekko.kz на hoster.kz (MX-записи почты не трогать), выпустить SSL, проверить редиректы из `.htaccess`.
+
+### Что делает деплой
+- `lftp mirror -R --delete`: сначала заливает новые и изменённые файлы (`--only-newer`), затем удаляет на сервере всё, чего нет в `dist/` (порядок по умолчанию, `--delete-first` не используем: при сбое заливки сайт не остаётся без файлов). `--only-newer` удалению не мешает. Причина удаления: убранные страницы и картинки не должны оставаться доступными.
+- Исключения (не трогаются): `.well-known/` (проверки Let's Encrypt), `cgi-bin/`, `stats/`, `awstats/`, `webstats/`, `logs/`, `tmp/`, `.user.ini`, `php.ini`, `error_log`, `php_errorlog`, `.ftpquota`. Если панель создаёт в webroot что-то ещё, посмотреть листинг на первом dry-run и дополнить список в workflow.
+- `config.php` и `storage_dir` (`intekko-data`, логи заявок) лежат выше webroot, а `SFTP_PATH` указывает на webroot: mirror их не видит. Условие: `SFTP_PATH` — именно папка сайта (`public_html`), а не домашний каталог.
+- У workflow есть параметр `dry_run`, по умолчанию включён: lftp только печатает, что зальёт и удалит. Случайный запуск ничего не меняет; для реального деплоя галочку снимают осознанно. **Первый запуск — всегда dry-run**, проверить в логе список удаляемых файлов.
+
+### Перед первым деплоем на hoster.kz (условие, пока не реализовано)
+Сейчас сборка и SFTP-пароль находятся в одном job. После включения админки право записи в репозиторий есть у всех редакторов, а `npm ci` и `npm run build` выполняют код из репозитория: правка `package.json` или скриптов сборки получила бы доступ к SFTP-паролю. Поэтому до реального деплоя workflow нужно разделить:
+- job `build`: checkout, `npm ci`, `npm run build`, upload-artifact с `dist/`; секретов нет;
+- job `deploy` (`needs: build`) в environment `production` с обязательным одобрением: без checkout и npm, только download-artifact и lftp; пароль через переменную окружения (`--env-password`, не `-u user,pass`);
+- `SFTP_HOST`, `SFTP_USER`, `SFTP_PASSWORD`, `SFTP_PATH` хранить как секреты environment `production`, а не репозитория (иначе их увидит и build).
 
 ## Админка
 - Адрес: `/admin/` (Sveltia CMS, статическая страница). Работает в браузере редактора и ходит напрямую в GitHub API; своего сервера и OAuth нет.

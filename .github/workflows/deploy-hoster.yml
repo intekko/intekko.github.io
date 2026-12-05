@@ -1,7 +1,14 @@
 name: Deploy to hoster.kz (SFTP)
 # Запускается вручную, когда будут доступы к хостингу. Секреты: SFTP_HOST, SFTP_USER, SFTP_PASSWORD, SFTP_PATH.
+# Зеркалирование с удалением: на сервере исчезает всё, чего нет в dist/ (кроме исключений ниже).
+# По умолчанию dry_run=true: lftp только печатает, что зальёт и удалит. Для реального деплоя галочку нужно снять.
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Пробный прогон: только показать, что будет залито и удалено'
+        type: boolean
+        default: true
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -12,8 +19,33 @@ jobs:
       - run: npm ci
       - run: npm run build
         env: { SITE_URL: 'https://intekko.kz', BASE_PATH: '/' }
-      - name: Upload changed files via SFTP (lftp mirror)
+      - name: Mirror dist/ to server via SFTP (lftp)
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          SFTP_USER: ${{ secrets.SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
+          SFTP_PATH: ${{ secrets.SFTP_PATH }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
-          lftp -u "${{ secrets.SFTP_USER }},${{ secrets.SFTP_PASSWORD }}" "sftp://${{ secrets.SFTP_HOST }}" \
-            -e "set sftp:auto-confirm yes; mirror -R --only-newer --verbose dist/ ${{ secrets.SFTP_PATH }}; quit"
+          OPTS=""
+          if [ "$DRY_RUN" != "false" ]; then OPTS="--dry-run"; fi
+          # Сначала заливка, потом удаление (поведение lftp по умолчанию; --delete-first не используем).
+          # Исключения: то, что создаёт хостинг и чего нет в сборке (не удаляем и не перезаписываем).
+          lftp -u "$SFTP_USER" --env-password "sftp://$SFTP_HOST" -e "
+            set sftp:auto-confirm yes;
+            mirror -R --only-newer --delete --verbose $OPTS \
+              --exclude-glob .well-known/ \
+              --exclude-glob cgi-bin/ \
+              --exclude-glob stats/ \
+              --exclude-glob awstats/ \
+              --exclude-glob webstats/ \
+              --exclude-glob logs/ \
+              --exclude-glob tmp/ \
+              --exclude-glob .user.ini \
+              --exclude-glob php.ini \
+              --exclude-glob error_log \
+              --exclude-glob php_errorlog \
+              --exclude-glob .ftpquota \
+              dist/ \"$SFTP_PATH\";
+            quit"

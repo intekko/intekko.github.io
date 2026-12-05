@@ -1,1 +1,1 @@
-{ "extends": "astro/tsconfigs/strict", "include": [".astro/types.d.ts", "**/*"], "exclude": ["dist"], "compilerOptions": { "resolveJsonModule": true } }
+{ "extends": "astro/tsconfigs/strict", "include": [".astro/types.d.ts", "**/*"], "exclude": ["dist", "public/admin/cms"], "compilerOptions": { "resolveJsonModule": true}}

@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import { upcoming, courseBySlug, courseUrl, dirBySlug, directions, formatRange, STATUS, cityKey, formatKey, url } from '../lib/util';
+import { upcoming, courseBySlug, courseUrl, dirBySlug, directions, formatRange, STATUS, cityKey, formatKey, url, jsonLd } from '../lib/util';
 interface Props { limit?: number; filters?: boolean; courseSlug?: string; direction?: string }
 const { limit, filters = false, courseSlug, direction } = Astro.props;
 let items = upcoming;
@@ -54,7 +54,7 @@ const rows = shown.map((s) => {
     ))}
   </div>
   <div class="sched-empty" data-empty hidden={rows.length > 0}>Ближайших дат пока нет – <button class="btn btn--sm btn--outline" type="button" data-lead data-course={courseSlug || ''}>оставьте заявку</button>, сообщим о наборе.</div>
-  <script type="application/ld+json" set:html={JSON.stringify(rows.map(({ s, c }) => ({
+  <script type="application/ld+json" set:html={jsonLd(rows.map(({ s, c }) => ({
     '@context': 'https://schema.org', '@type': 'CourseInstance', name: c.title, startDate: s.start_date, endDate: s.end_date,
     courseMode: formatKey(s.format) === 'online' ? 'online' : 'onsite', inLanguage: s.language.toLowerCase(),
     location: formatKey(s.format) === 'online' ? { '@type': 'VirtualLocation', url: Astro.site?.href } : { '@type': 'Place', name: s.city, address: { '@type': 'PostalAddress', addressLocality: s.city, addressCountry: 'KZ' } },

@@ -1,16 +1,22 @@
 ---
 // Страница админки Sveltia CMS. Astro-страница, а не public/admin/index.html: dev-сервер Astro
 // не отдаёт index.html из public/ по адресу каталога (/admin/). Без лэйаута сайта — только загрузчик CMS.
+// Скрипт CMS — со своего домена (public/admin/cms/, копирует scripts/copy-cms.mjs из devDependency @sveltia/cms).
+// CSP в meta защищает админку там, где .htaccess не работает (GitHub Pages); та же политика — в public/admin/.htaccess.
+// unpkg в connect-src нужен только для файла перевода интерфейса (locales/ru.json), который CMS всегда берёт с unpkg.
+import { url } from '../../lib/util';
+const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://*.githubusercontent.com; connect-src 'self' https://api.github.com https://*.githubusercontent.com https://unpkg.com/@sveltia/cms@0.270.0/ https://www.githubstatus.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
 ---
 <!doctype html>
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content={csp} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>Админка INTEKKO</title>
   </head>
   <body>
-    <script is:inline src="https://unpkg.com/@sveltia/cms@0.270.0/dist/sveltia-cms.js"></script>
+    <script is:inline src={url('/admin/cms/sveltia-cms.js')}></script>
   </body>
 </html>

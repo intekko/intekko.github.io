@@ -3,15 +3,16 @@
 // JSON — валидный YAML, поэтому отдаём JSON-текст.
 // Важно: CMS может выбросить из файла ключи, не описанные здесь, — каждый ключ редактируемого JSON должен быть описан.
 import type { APIRoute } from 'astro';
-import { courses, STATUS, CITY_KEY, LANGUAGES } from '../../lib/util';
+import { courses, STATUS, CITY_KEY, LANGUAGES, FORMATS } from '../../lib/util';
+import options from '../../data/options.json';
 import { ICONS } from '../../lib/icons';
 
 export const prerender = true;
 
 const opt = (values: string[]) => values.map((v) => ({ label: v, value: v }));
 const iconField = { name: 'icon', label: 'Иконка', widget: 'select', options: opt(Object.keys(ICONS)) };
-// Значения формата, от которых зависит фильтр «Онлайн / Очный класс» (formatKey в util.ts ищет «дистанц» / «виртуал»)
-const FORMATS = ['Очный класс', 'Виртуальный класс', 'Дистанционно (Teams)'];
+// Шаблоны проверки — те же, что в scripts/check-data.mjs (src/data/options.json): [regex, текст ошибки]
+const P = options.patterns;
 
 const schedule = {
   name: 'schedule', label: 'График курсов', file: 'src/data/schedule.json',
@@ -20,7 +21,7 @@ const schedule = {
     summary: '{{fields.start_date}} · {{fields.course_slug}} · {{fields.city}}',
     hint: 'Прошедшие даты скрываются на сайте автоматически.',
     fields: [
-      { name: 'id', label: 'ID', widget: 'string', required: true, hint: 'Латиница, уникальный, напр. 2026-11-ptm-ast' },
+      { name: 'id', label: 'ID', widget: 'string', required: true, pattern: P.scheduleId, hint: 'Латиница, уникальный, напр. 2026-11-ptm-ast' },
       { name: 'course_slug', label: 'Курс', widget: 'select', options: courses.map((c) => ({ label: c.title, value: c.slug })) },
       { name: 'start_date', label: 'Дата начала', widget: 'datetime', format: 'YYYY-MM-DD', time_format: false },
       { name: 'end_date', label: 'Дата окончания', widget: 'datetime', format: 'YYYY-MM-DD', time_format: false, required: false, hint: 'Для однодневного курса можно оставить пустой.' },
@@ -57,17 +58,17 @@ const contacts = {
       hint: 'Первый номер — основной (шапка, подвал, кнопка WhatsApp); он должен быть мобильным KZ (+77…).',
       fields: [
         { name: 'label', label: 'Подпись', widget: 'string' },
-        { name: 'e164', label: 'Номер для ссылок', widget: 'string', pattern: ['^\\+7\\d{10}$', 'Формат: +7 и 10 цифр без пробелов, напр. +77085550123'] },
+        { name: 'e164', label: 'Номер для ссылок', widget: 'string', pattern: P.phone },
         { name: 'display', label: 'Номер для показа', widget: 'string', hint: 'Как номер выглядит на сайте, напр. +7 (708) 555 01 23' },
         { name: 'whatsapp', label: 'Есть WhatsApp', widget: 'boolean', default: false },
         { name: 'telegram', label: 'Есть Telegram', widget: 'boolean', default: false },
       ],
     },
-    { name: 'email', label: 'E-mail', widget: 'string' },
+    { name: 'email', label: 'E-mail', widget: 'string', pattern: P.email },
     { name: 'address', label: 'Адрес', widget: 'string' },
-    { name: 'instagram', label: 'Instagram (ссылка)', widget: 'string' },
+    { name: 'instagram', label: 'Instagram (ссылка)', widget: 'string', pattern: P.instagram },
     { name: 'instagramHandle', label: 'Instagram (имя для показа)', widget: 'string', hint: 'Напр. @intekko.kz' },
-    { name: 'telegram', label: 'Telegram (ссылка)', widget: 'string' },
+    { name: 'telegram', label: 'Telegram (ссылка)', widget: 'string', pattern: P.telegram },
   ],
 };
 
@@ -114,12 +115,8 @@ const config = {
       create: 'content: {{slug}} — создано через админку',
       update: 'content: {{slug}} — изменено через админку',
       delete: 'content: {{slug}} — удалено через админку',
-      uploadMedia: 'content: загружен файл {{path}} через админку',
-      deleteMedia: 'content: удалён файл {{path}} через админку',
     },
   },
-  media_folder: 'public/img/uploads',
-  public_folder: '/img/uploads',
   collections: [{ name: 'pages', label: 'Разделы сайта', files: [schedule, consulting, contacts, about] }],
 };
 

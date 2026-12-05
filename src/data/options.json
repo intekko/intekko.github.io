@@ -1,0 +1,27 @@
+{
+  "_comment": "Справочники для сайта (src/lib/util.ts), админки (/admin/config.yml) и проверки данных (scripts/check-data.mjs). Админка этот файл не правит: новый город или формат добавляет разработчик.",
+  "cities": [
+    { "name": "Астана", "key": "astana" },
+    { "name": "Алматы", "key": "almaty" },
+    { "name": "Атырау", "key": "atyrau" },
+    { "name": "Актау", "key": "aktau" },
+    { "name": "Караганда", "key": "karaganda" },
+    { "name": "Шымкент", "key": "shymkent" },
+    { "name": "Дистанционно", "key": "online" }
+  ],
+  "formats": ["Очный класс", "Виртуальный класс", "Дистанционно (Teams)"],
+  "languages": ["RU", "KZ", "EN"],
+  "statuses": [
+    { "value": "open", "label": "Набор открыт", "cls": "badge--open" },
+    { "value": "few_seats", "label": "Мало мест", "cls": "badge--few" },
+    { "value": "planned", "label": "Планируется", "cls": "badge--planned" },
+    { "value": "closed", "label": "Набор закрыт", "cls": "badge--closed" }
+  ],
+  "patterns": {
+    "scheduleId": ["^[a-z0-9][a-z0-9-]*$", "Только строчная латиница, цифры и дефис, напр. 2026-11-ptm-ast"],
+    "email": ["^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$", "Неверный e-mail, напр. sales@intekko.kz"],
+    "instagram": ["^https://(www\\.)?instagram\\.com/", "Ссылка должна начинаться с https://www.instagram.com/"],
+    "telegram": ["^https://t\\.me/", "Ссылка должна начинаться с https://t.me/"],
+    "phone": ["^\\+7\\d{10}$", "Формат: +7 и 10 цифр без пробелов, напр. +77085550123"]
+  }
+}

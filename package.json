@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "astro dev",
-    "build": "node scripts/check-data.mjs && astro build",
+    "dev": "node scripts/copy-cms.mjs && astro dev",
+    "build": "node scripts/check-data.mjs && node scripts/copy-cms.mjs && astro build",
     "preview": "astro preview"
   },
   "dependencies": {

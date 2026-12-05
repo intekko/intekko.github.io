@@ -1,29 +1,83 @@
-// Проверка данных перед сборкой: телефоны в формате E.164 (+7 и 10 цифр), уникальность slug,
-// корректность графика (его правят в админке /admin/, поэтому ошибки ловим здесь, до публикации).
+// Проверка данных перед сборкой. Файлы в src/data/ правят и разработчики, и админка (/admin/),
+// поэтому всё, что CMS могла пропустить (ручная правка JSON, старый конфиг админки), ловим здесь, до публикации.
+// Справочники (города, форматы, языки, статусы, шаблоны) — src/data/options.json, те же, что у сайта и админки.
 import { readFileSync } from 'node:fs';
-const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url)));
+const text = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
+const read = (p) => JSON.parse(text(p));
 const contacts = read('../src/data/contacts.json');
 const { courses } = read('../src/data/courses.json');
 const sched = read('../src/data/schedule.json');
-const errors = [];
-for (const p of contacts.phones) if (!/^\+7\d{10}$/.test(p.e164)) errors.push(`Неверный номер телефона: ${p.e164}`);
-if (!/^\+7(7\d{2})/.test(contacts.phones[0]?.e164 || '')) errors.push('Основной номер должен быть мобильным KZ (+77xx…)');
-const slugs = new Set();
-for (const c of courses) { if (slugs.has(c.slug)) errors.push(`Дубль slug: ${c.slug}`); slugs.add(c.slug); }
+const about = read('../src/data/about.json');
+const consulting = read('../src/data/consulting.json');
+const options = read('../src/data/options.json');
+// Имена иконок — ключи карты ICONS в src/lib/icons.ts (TS из Node не импортировать, читаем ключи из текста)
+const ICON_NAMES = new Set([...text('../src/lib/icons.ts').matchAll(/^\s+([A-Za-z][A-Za-z0-9]*):\s*'</gm)].map((m) => m[1]));
+const RE = Object.fromEntries(Object.entries(options.patterns).map(([k, [re]]) => [k, new RegExp(re)]));
 
-const STATUSES = new Set(['open', 'few_seats', 'planned', 'closed']);
+const errors = [];
+const filled = (v) => typeof v === 'string' && v.trim() !== '';
+const need = (tag, obj, keys) => { for (const k of keys) if (!filled(obj?.[k])) errors.push(`${tag} не заполнено поле «${k}»`); };
+
+// Контакты
+for (const [i, p] of (contacts.phones || []).entries()) {
+  const tag = `[contacts телефон ${i + 1}]`;
+  if (!RE.phone.test(p.e164 || '')) errors.push(`${tag} неверный номер: ${p.e164} (нужно +7 и 10 цифр без пробелов)`);
+  if (!filled(p.display)) errors.push(`${tag} пустой «Номер для показа»`);
+}
+if (!contacts.phones?.length) errors.push('[contacts] нет ни одного телефона');
+if (!/^\+77\d{9}$/.test(contacts.phones?.[0]?.e164 || '')) errors.push('[contacts] основной (первый) номер должен быть мобильным KZ (+77xx…)');
+if (!RE.email.test(contacts.email || '')) errors.push(`[contacts] неверный e-mail: ${contacts.email}`);
+if (!RE.instagram.test(contacts.instagram || '')) errors.push(`[contacts] ссылка Instagram должна начинаться с https://www.instagram.com/: ${contacts.instagram}`);
+if (!RE.telegram.test(contacts.telegram || '')) errors.push(`[contacts] ссылка Telegram должна начинаться с https://t.me/: ${contacts.telegram}`);
+need('[contacts]', contacts, ['address', 'instagramHandle']);
+
+// Курсы
+const slugs = new Set();
+for (const c of courses) { if (slugs.has(c.slug)) errors.push(`[courses] дубль slug: ${c.slug}`); slugs.add(c.slug); }
+
+// График
+const CITIES = new Set(options.cities.map((c) => c.name));
+const FORMATS = new Set(options.formats);
+const LANGUAGES = new Set(options.languages);
+const STATUSES = new Set(options.statuses.map((s) => s.value));
 const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d + 'T00:00:00Z')) && new Date(d + 'T00:00:00Z').toISOString().startsWith(d);
 const ids = new Set();
 for (const s of sched.items) {
   const tag = `[schedule ${s.id || '(без id)'}]`;
   if (!s.id) errors.push(`${tag} пустой id`);
+  else if (!RE.scheduleId.test(s.id)) errors.push(`${tag} неверный id: только строчная латиница, цифры и дефис`);
   else if (ids.has(s.id)) errors.push(`${tag} дубль id`);
   ids.add(s.id);
+  if (!slugs.has(s.course_slug)) errors.push(`${tag} неизвестный курс (course_slug): ${s.course_slug} — дата не показалась бы на сайте`);
   if (!isDate(s.start_date)) errors.push(`${tag} неверная дата начала: ${s.start_date} (нужно ГГГГ-ММ-ДД)`);
   if (s.end_date && !isDate(s.end_date)) errors.push(`${tag} неверная дата окончания: ${s.end_date} (нужно ГГГГ-ММ-ДД)`);
   else if (s.end_date && isDate(s.start_date) && s.end_date < s.start_date) errors.push(`${tag} дата окончания ${s.end_date} раньше даты начала ${s.start_date}`);
+  if (!CITIES.has(s.city)) errors.push(`${tag} неизвестный город: ${s.city} (допустимы: ${[...CITIES].join(', ')})`);
+  if (!FORMATS.has(s.format)) errors.push(`${tag} неизвестный формат: ${s.format} (допустимы: ${[...FORMATS].join(', ')})`);
+  if (!LANGUAGES.has(s.language)) errors.push(`${tag} неизвестный язык: ${s.language} (допустимы: ${[...LANGUAGES].join(', ')})`);
   if (!STATUSES.has(s.status)) errors.push(`${tag} неизвестный статус: ${s.status}`);
-  if (!slugs.has(s.course_slug)) console.warn(`[schedule] неизвестный course_slug пропущен: ${s.course_slug}`);
 }
-if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
-console.log(`check-data: OK (${courses.length} курсов, ${contacts.phones.length} телефон(а), ${sched.items.length} дат в графике)`);
+
+// О компании
+need('[about]', about, ['title', 'lead', 'intro', 'text', 'accreditationNote']);
+need('[about seo]', about.seo, ['title', 'description']);
+need('[about аккредитации]', about.accreditations, ['rospa', 'iosh', 'mchs']);
+for (const [i, st] of (about.stats || []).entries()) {
+  if (!Number.isInteger(st.value) || st.value < 0) errors.push(`[about цифра ${i + 1}] «Число» должно быть целым ≥ 0: ${st.value}`);
+  need(`[about цифра ${i + 1}]`, st, ['label']);
+}
+for (const [i, it] of (about.industries || []).entries()) {
+  need(`[about отрасль ${i + 1}]`, it, ['title', 'text']);
+  if (!ICON_NAMES.has(it.icon)) errors.push(`[about отрасль ${i + 1}] неизвестная иконка: ${it.icon}`);
+}
+
+// Консалтинг
+for (const [i, a] of (consulting.areas || []).entries()) {
+  need(`[consulting направление ${i + 1}]`, a, ['title', 'text']);
+  if (!ICON_NAMES.has(a.icon)) errors.push(`[consulting направление ${i + 1}] неизвестная иконка: ${a.icon}`);
+}
+for (const [i, s] of (consulting.services || []).entries()) if (!filled(s)) errors.push(`[consulting услуга ${i + 1}] пустая строка`);
+if (!consulting.services?.length) errors.push('[consulting] список услуг пуст');
+
+if (errors.length) { console.error('check-data: ошибки в данных сайта (src/data/*.json):\n' + errors.map((e) => '  - ' + e).join('\n')); process.exit(1); }
+console.log(`check-data: OK (${courses.length} курсов, ${contacts.phones.length} телефон(а), ${sched.items.length} дат в графике, ${ICON_NAMES.size} иконок)`);

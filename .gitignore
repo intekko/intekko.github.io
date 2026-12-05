@@ -5,3 +5,4 @@ dist/
 config/config.php
 *.log
 github.token
+public/admin/cms/
