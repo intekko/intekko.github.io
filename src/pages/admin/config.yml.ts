@@ -117,6 +117,9 @@ const config = {
       delete: 'content: {{slug}} — удалено через админку',
     },
   },
+  // Полей с картинками нет, но без media_folder Sveltia CMS не запускается («Папка медиа не определена»).
+  media_folder: 'public/img/uploads',
+  public_folder: '/img/uploads',
   collections: [{ name: 'pages', label: 'Разделы сайта', files: [schedule, consulting, contacts, about] }],
 };
 
