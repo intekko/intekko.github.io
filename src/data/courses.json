@@ -4706,5 +4706,39 @@
       "description": ""
     },
     "image": ""
+  },
+  {
+    "slug": "gruzovoy-i-karerniy-transport",
+    "direction": "driving",
+    "subgroup": "",
+    "title": "Грузовой, карьерный и шахтный транспорт",
+    "shortTitle": "груз и шахтный",
+    "formats": [
+      "onsite",
+      "center"
+    ],
+    "duration": "1-2 дня",
+    "languages": [
+      "ru",
+      "kk",
+      "en"
+    ],
+    "certificate": "intekko",
+    "flagship": false,
+    "hasPage": false,
+    "status": "active",
+    "summary": "",
+    "keywords": [
+      "транспорт",
+      "шахтный",
+      "грузовой",
+      "карьерный",
+      "спецтехника"
+    ],
+    "audience": [],
+    "modules": [],
+    "faq": [],
+    "seo": null,
+    "image": ""
   }
 ]
