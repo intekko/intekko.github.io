@@ -1,0 +1,16 @@
+{
+  "phones": [
+    {
+      "label": "Отдел продаж",
+      "e164": "+77085550123",
+      "display": "+7 (708) 555 01 23",
+      "whatsapp": true,
+      "telegram": true
+    }
+  ],
+  "email": "sales@intekko.kz",
+  "address": "Астана, Есильский район (точный адрес уточняется)",
+  "instagram": "https://www.instagram.com/intekko.kz/",
+  "instagramHandle": "@intekko.kz",
+  "telegram": "https://t.me/+77085550123"
+}

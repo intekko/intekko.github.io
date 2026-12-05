@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /thanks/
+Disallow: /admin/
 
 Sitemap: https://intekko.github.io/sitemap-index.xml

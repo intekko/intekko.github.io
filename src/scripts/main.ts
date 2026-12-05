@@ -176,7 +176,7 @@ function successView(form: HTMLFormElement, lead: ReturnType<typeof collect>, de
   box.innerHTML = `<span class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
     <h3>${demo ? 'Почти готово' : 'Спасибо'}, ${lead.name.replace(/[<>&"]/g, '')}!</h3>
     ${demo ? '' : '<p class="muted">Мы свяжемся с вами в течение рабочего дня.</p>'}
-    ${demo ? `<p class="demo-note">Не удалось отправить заявку автоматически. Чтобы она точно дошла, отправьте её в WhatsApp одной кнопкой — текст уже заполнен.</p>` : ''}
+    ${demo ? `<p class="demo-note">Не удалось отправить заявку автоматически. Чтобы она точно дошла, отправьте её в WhatsApp одной кнопкой – текст уже заполнен.</p>` : ''}
     <a class="btn btn--wa" href="${wa}?text=${text}" target="_blank" rel="noopener" data-goal="click_whatsapp">Отправить в WhatsApp</a>`;
   form.replaceWith(box);
 }
@@ -275,39 +275,6 @@ $$('.reveal,[data-count]').forEach((el) => (io ? io.observe(el) : el.classList.a
 
 /* ---------- График ---------- */
 const today = new Date().toISOString().slice(0, 10);
-const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
-const range = (a: string, b: string) => {
-  const [y1, m1, d1] = a.split('-').map(Number); const [y2, m2, d2] = (b || a).split('-').map(Number);
-  if (a === b || !b) return `${d1} ${MONTHS[m1 - 1]} ${y1} г.`;
-  if (y1 === y2 && m1 === m2) return `${d1}–${d2} ${MONTHS[m1 - 1]} ${y1} г.`;
-  if (y1 === y2) return `${d1} ${MONTHS[m1 - 1]} – ${d2} ${MONTHS[m2 - 1]} ${y1} г.`;
-  return `${d1} ${MONTHS[m1 - 1]} ${y1} – ${d2} ${MONTHS[m2 - 1]} ${y2} г.`;
-};
-const ST: Record<string, [string, string]> = { open: ['Набор открыт', 'badge--open'], few_seats: ['Мало мест', 'badge--few'], planned: ['Планируется', 'badge--planned'], closed: ['Набор закрыт', 'badge--closed'] };
-const CITY: Record<string, string> = { 'Астана': 'astana', 'Алматы': 'almaty', 'Атырау': 'atyrau', 'Актау': 'aktau', 'Караганда': 'karaganda', 'Шымкент': 'shymkent', 'Дистанционно': 'online' };
-const esc = (s: string) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const ICAL = '<svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
-const IPIN = '<svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
-type SI = { id: string; course_slug: string; start_date: string; end_date: string; country: string; city: string; format: string; status: string; seats_left?: number | null; note?: string };
-function renderSchedule(root: HTMLElement, items: SI[]) {
-  const limit = Number(root.dataset.limit || 0);
-  const only = root.dataset.course;
-  const dir = root.dataset.direction;
-  let list = items.filter((s) => bySlug.has(s.course_slug) && (s.end_date || s.start_date) >= today && (!only || s.course_slug === only) && (!dir || bySlug.get(s.course_slug)!.d === dir))
-    .sort((a, b) => a.start_date.localeCompare(b.start_date));
-  if (limit) list = list.slice(0, limit);
-  const attrs = (s: SI, c: CI) => `data-item data-dir="${c.d}" data-course="${c.s}" data-city="${esc(CITY[s.city] || s.city.toLowerCase())}" data-format="${/дистанц|виртуал/i.test(s.format) ? 'online' : 'offline'}" data-month="${s.start_date.slice(0, 7)}" data-end="${s.end_date || s.start_date}"`;
-  const btn = (s: SI, c: CI, cls: string) => s.status === 'closed' ? `<button class="btn ${cls}" disabled>Записаться</button>` :
-    `<button class="btn btn--primary ${cls}" type="button" data-lead data-course="${c.s}" data-title="${esc(c.st)}" data-schedule="${esc(s.id)}" data-date="${esc(range(s.start_date, s.end_date))}" data-city="${esc(s.city)}" data-goal="schedule_signup">Записаться</button>`;
-  $('[data-rows]', root)!.innerHTML = list.map((s) => {
-    const c = bySlug.get(s.course_slug)!; const [l, cls] = ST[s.status] || ST.planned;
-    return `<tr ${attrs(s, c)}><td class="sched-course"><a href="${c.u}">${esc(c.st)}</a><small>${esc(s.note || '')}</small></td><td><span class="with-ico">${ICAL}${range(s.start_date, s.end_date)}</span></td><td>${esc(s.country)}</td><td><span class="with-ico">${IPIN}${esc(s.city)}</span></td><td>${esc(s.format)}</td><td><span class="badge ${cls}">${l}</span>${s.seats_left ? `<small class="muted" style="display:block;font-size:12.5px;margin-top:4px">осталось мест: ${s.seats_left}</small>` : ''}</td><td style="text-align:right">${btn(s, c, 'btn--sm')}</td></tr>`;
-  }).join('');
-  $('[data-cards]', root)!.innerHTML = list.map((s) => {
-    const c = bySlug.get(s.course_slug)!; const [l, cls] = ST[s.status] || ST.planned;
-    return `<article class="card sched-card" ${attrs(s, c)}><div class="badges"><span class="badge ${cls}">${l}</span>${s.seats_left ? `<span class="badge">мест: ${s.seats_left}</span>` : ''}</div><h3><a href="${c.u}">${esc(c.st)}</a></h3><div class="meta"><span class="with-ico">${ICAL}${range(s.start_date, s.end_date)}</span><span class="with-ico">${IPIN}${esc(s.city)}</span><span>${esc(s.format)}</span></div>${btn(s, c, 'btn--block')}</article>`;
-  }).join('');
-}
 function applyScheduleFilters(root: HTMLElement) {
   const form = $<HTMLFormElement>('[data-filters]', root);
   const f = form ? Object.fromEntries(new FormData(form)) as Record<string, string> : {};
@@ -330,7 +297,7 @@ function applyScheduleFilters(root: HTMLElement) {
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
   }
 }
-$$('[data-schedule-root]').forEach(async (root) => {
+$$('[data-schedule-root]').forEach((root) => {
   const form = $<HTMLFormElement>('[data-filters]', root);
   if (form) {
     const p = new URLSearchParams(location.search);
@@ -339,13 +306,6 @@ $$('[data-schedule-root]').forEach(async (root) => {
     form.addEventListener('reset', () => setTimeout(() => applyScheduleFilters(root)));
   }
   applyScheduleFilters(root);
-  // Живое обновление из /api/schedule.php (на боевом хостинге). На статическом хостинге остаётся снимок.
-  try {
-    const res = await fetch(root.dataset.endpoint!, { headers: { Accept: 'application/json' } });
-    if (!res.ok || !(res.headers.get('content-type') || '').includes('json')) return;
-    const data = await res.json();
-    if (Array.isArray(data.items)) { renderSchedule(root, data.items); applyScheduleFilters(root); }
-  } catch { /* снимок остаётся */ }
 });
 
 /* ---------- Каталог: поиск и фильтры ---------- */

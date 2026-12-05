@@ -1,5 +1,5 @@
 import data from '../data/courses.json';
-import schedule from '../data/schedule.snapshot.json';
+import schedule from '../data/schedule.json';
 
 export type Course = (typeof data.courses)[number];
 export type Direction = (typeof data.directions)[number];
@@ -41,7 +41,10 @@ export const upcoming = (schedule.items as ScheduleItem[])
   .filter((s) => (s.end_date || s.start_date) >= today && courseBySlug(s.course_slug))
   .sort((a, b) => a.start_date.localeCompare(b.start_date));
 
-export const cityKey = (c: string) => ({ 'Астана': 'astana', 'Алматы': 'almaty', 'Атырау': 'atyrau', 'Актау': 'aktau', 'Караганда': 'karaganda', 'Шымкент': 'shymkent', 'Дистанционно': 'online' } as Record<string, string>)[c] || c.toLowerCase();
+/** Города графика → ключ фильтра. Админка (/admin/config.yml) предлагает выбор только из этих городов. */
+export const CITY_KEY: Record<string, string> = { 'Астана': 'astana', 'Алматы': 'almaty', 'Атырау': 'atyrau', 'Актау': 'aktau', 'Караганда': 'karaganda', 'Шымкент': 'shymkent', 'Дистанционно': 'online' };
+export const cityKey = (c: string) => CITY_KEY[c] || c.toLowerCase();
+export const LANGUAGES = ['RU', 'KZ', 'EN'];
 export const formatKey = (f: string) => (/дистанц|виртуал/i.test(f) ? 'online' : 'offline');
 
 /** Компактный индекс курсов для клиентского JS (поиск, график, форма) */

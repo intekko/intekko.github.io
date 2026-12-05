@@ -1,0 +1,16 @@
+---
+// Страница админки Sveltia CMS. Astro-страница, а не public/admin/index.html: dev-сервер Astro
+// не отдаёт index.html из public/ по адресу каталога (/admin/). Без лэйаута сайта — только загрузчик CMS.
+---
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Админка INTEKKO</title>
+  </head>
+  <body>
+    <script is:inline src="https://unpkg.com/@sveltia/cms@0.270.0/dist/sveltia-cms.js"></script>
+  </body>
+</html>

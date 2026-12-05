@@ -2,17 +2,17 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import LeadForm from '../components/LeadForm.astro';
-import site from '../data/site.json';
+import site from '../lib/site';
 import { url } from '../lib/util';
 const phone = site.phones[0];
 ---
-<Base title="Контакты INTEKKO — Астана, телефон, WhatsApp" description={`Контакты учебного центра INTEKKO: ${phone.display} (телефон, WhatsApp, Telegram), ${site.email}. Астана. Обучение по всему Казахстану.`}>
+<Base title="Контакты INTEKKO – Астана, телефон, WhatsApp" description={`Контакты учебного центра INTEKKO: ${phone.display} (телефон, WhatsApp, Telegram), ${site.email}. Астана. Обучение по всему Казахстану.`}>
   <section class="page-hero">
     <div class="wrap">
       <nav class="crumbs" aria-label="Хлебные крошки"><a href={url('/')}>Главная</a> / <span>Контакты</span></nav>
       <span class="eyebrow">Контакты</span>
       <h1>Свяжитесь с нами</h1>
-      <p class="lead">Ответим в течение рабочего дня. Быстрее всего — в WhatsApp.</p>
+      <p class="lead">Ответим в течение рабочего дня. Быстрее всего – в WhatsApp.</p>
     </div>
   </section>
   <section class="section">

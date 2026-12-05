@@ -11,8 +11,8 @@ const d = dirBySlug(c.direction);
 const dates = upcoming.filter((s) => s.course_slug === c.slug).slice(0, 4);
 const related = courses.filter((x) => x.hasPage && x.slug !== c.slug && (x.direction === c.direction || x.flagship)).sort((a, b) => Number(b.direction === c.direction) - Number(a.direction === c.direction)).slice(0, 3);
 const certText: Record<string, string> = {
-  rospa: 'Номерной сертификат RoSPA Qualifications (Великобритания). Подлинность проверяется онлайн по номеру сертификата в реестре RoSPA. INTEKKO — аккредитованный центр №223.',
-  iosh: 'Сертификат IOSH Managing Safely (Великобритания), выдаётся IOSH после успешной сдачи теста и практической оценки рисков. INTEKKO — аккредитованный центр №5072. Проверка — по QR-коду или номеру на сертификате.',
+  rospa: 'Номерной сертификат RoSPA Qualifications (Великобритания). Подлинность проверяется онлайн по номеру сертификата в реестре RoSPA. INTEKKO – аккредитованный центр №223.',
+  iosh: 'Сертификат IOSH Managing Safely (Великобритания), выдаётся IOSH после успешной сдачи теста и практической оценки рисков. INTEKKO – аккредитованный центр №5072. Проверка – по QR-коду или номеру на сертификате.',
   kz: 'Удостоверение установленного образца и протокол проверки знаний по законодательству РК. Обучение по промышленной безопасности проводится на основании аттестата МЧС РК № KZ88VEK00014474 от 16.03.2023.',
   intekko: 'Сертификат учебного центра INTEKKO о прохождении обучения с указанием программы и объёма часов.',
   nebosh: 'Курс готовится: INTEKKO находится в процессе получения аккредитации NEBOSH.',
@@ -24,7 +24,7 @@ const why = [
   ['Гибкий формат', 'В центре в Астане, на вашем объекте или онлайн.'],
   ['Кейсы из вашей отрасли', 'Адаптируем примеры и практику под специфику заказчика.'],
 ];
-const pageTitle = c.seo.title || `${c.title} — обучение в Казахстане`;
+const pageTitle = c.seo.title || `${c.title} – обучение в Казахстане`;
 const desc = c.seo.description || `${c.summary} Очно, выездом и онлайн. Запись на ближайшие даты.`;
 const schema = [
   { '@context': 'https://schema.org', '@type': 'Course', name: c.title, description: c.summary, provider: { '@type': 'EducationalOrganization', name: 'INTEKKO', sameAs: 'https://intekko.kz' }, inLanguage: c.languages,
@@ -105,13 +105,13 @@ const schema = [
               <div><b>{formatRange(s.start_date, s.end_date)}</b><br /><span class="muted">{s.city} · {s.format}</span></div>
               {s.status === 'closed' ? <span class="badge badge--closed">Закрыт</span> : <button class="btn btn--primary btn--sm" type="button" data-lead data-course={c.slug} data-title={c.shortTitle} data-schedule={s.id} data-date={formatRange(s.start_date, s.end_date)} data-city={s.city} data-goal="schedule_signup">Записаться</button>}
             </div>
-          )) : <p class="muted" style="font-size:15px">Открытых дат пока нет — оставьте заявку, сообщим о наборе.</p>}
+          )) : <p class="muted" style="font-size:15px">Открытых дат пока нет – оставьте заявку, сообщим о наборе.</p>}
           <button class="btn btn--primary btn--block" type="button" style="margin-top:12px" data-lead data-course={c.slug} data-title={c.shortTitle}>{dates.length ? 'Записаться' : 'Оставить заявку'}</button>
         </div>
         <div class="card card--dark">
           <span class="icon-box"><Icon name="users" /></span>
           <h3 style="margin-top:12px">Корпоративная группа на вашем объекте</h3>
-          <p class="muted" style="font-size:15px">Приедем в любой город, адаптируем программу. Стоимость — по запросу.</p>
+          <p class="muted" style="font-size:15px">Приедем в любой город, адаптируем программу. Стоимость – по запросу.</p>
           <button class="btn btn--white btn--block" type="button" data-lead data-course={c.slug} data-title={c.shortTitle}>Узнать стоимость</button>
         </div>
       </aside>

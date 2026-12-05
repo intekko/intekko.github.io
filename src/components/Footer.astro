@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import site from '../data/site.json';
+import site from '../lib/site';
 import { directions, url } from '../lib/util';
 const phone = site.phones[0];
 const wa = `https://wa.me/${phone.e164.slice(1)}`;
@@ -28,7 +28,7 @@ const wa = `https://wa.me/${phone.e164.slice(1)}`;
           <li><a href={url('/schedule/')}>График курсов</a></li>
           <li><a href={url('/courses/')}>Каталог курсов</a></li>
           <li><a href={site.links.safetydriving} target="_blank" rel="noopener">safetydriving.kz</a></li>
-          <li><a href={site.links.bilimlms} target="_blank" rel="noopener">BilimLMS.com — e-learning</a></li>
+          <li><a href={site.links.bilimlms} target="_blank" rel="noopener">BilimLMS.com – e-learning</a></li>
         </ul>
       </div>
       <div>

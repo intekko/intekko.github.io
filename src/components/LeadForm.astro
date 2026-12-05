@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import site from '../data/site.json';
+import site from '../lib/site';
 import { courses, url } from '../lib/util';
 interface Props { id: string; preset?: string; title?: string; compact?: boolean }
 const { id, preset = '', title, compact = false } = Astro.props;

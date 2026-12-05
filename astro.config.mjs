@@ -9,5 +9,5 @@ export default defineConfig({
   base: process.env.BASE_PATH || '/',
   trailingSlash: 'always',
   build: { format: 'directory', inlineStylesheets: 'always' },
-  integrations: [sitemap({ filter: (p) => !p.includes('/thanks/') })],
+  integrations: [sitemap({ filter: (p) => !p.includes('/thanks/') && !p.includes('/admin/') })],
 });

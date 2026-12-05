@@ -12,14 +12,14 @@ const subs = [...new Set(list.map((c) => c.subgroup))].map((s) => ({ name: s, it
 const flagship = list.filter((c) => c.hasPage);
 const hasDates = upcoming.some((s) => list.some((c) => c.slug === s.course_slug));
 ---
-<Base title={`${d.title} — курсы и обучение`} description={`${d.title}: ${d.short}. ${list.length} программ INTEKKO — очно, выездом на объект и онлайн по всему Казахстану.`}
+<Base title={`${d.title} – курсы и обучение`} description={`${d.title}: ${d.short}. ${list.length} программ INTEKKO – очно, выездом на объект и онлайн по всему Казахстану.`}
   schema={[{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Главная', item: new URL(url('/'), Astro.site).href }, { '@type': 'ListItem', position: 2, name: 'Курсы', item: new URL(url('/courses/'), Astro.site).href }, { '@type': 'ListItem', position: 3, name: d.title }] }]}>
   <section class="page-hero">
     <div class="wrap">
       <nav class="crumbs" aria-label="Хлебные крошки"><a href={url('/')}>Главная</a> / <a href={url('/courses/')}>Курсы</a> / <span>{d.title}</span></nav>
       <span class="eyebrow">Направление</span>
       <h1>{d.title}</h1>
-      <p class="lead">{d.short}. {list.length} программ — очно в Астане, выездом на ваш объект или онлайн.</p>
+      <p class="lead">{d.short}. {list.length} программ – очно в Астане, выездом на ваш объект или онлайн.</p>
       <div class="btn-row"><button class="btn btn--primary" type="button" data-lead data-title={d.title}>Подобрать программу</button><a class="btn btn--light" href={url('/schedule/') + `?dir=${d.slug}`}>Даты по направлению</a></div>
     </div>
   </section>
@@ -44,7 +44,7 @@ const hasDates = upcoming.some((s) => list.some((c) => c.slug === s.course_slug)
       <div class="cat-group" style="padding-top:4px">
         {subs.map((s) => (<div class="cat-sub">{s.name && <h3>{s.name}</h3>}{s.items.map((c) => <CourseRow c={c} />)}</div>))}
       </div>
-      {d.slug === 'driving' && <p class="note"><Icon name="external" size={14} /> Подробнее о программах по вождению — на <a href="https://www.safetydriving.kz" target="_blank" rel="noopener">safetydriving.kz</a>.</p>}
+      {d.slug === 'driving' && <p class="note"><Icon name="external" size={14} /> Подробнее о программах по вождению – на <a href="https://www.safetydriving.kz" target="_blank" rel="noopener">safetydriving.kz</a>.</p>}
     </div>
   </section>
   {hasDates && (

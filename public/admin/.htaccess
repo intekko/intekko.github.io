@@ -1,0 +1,20 @@
+# /admin/ (Sveltia CMS): свой CSP вместо общего из ../.htaccess, noindex, без кэша для index.html и config.yml, ревалидация для /admin/cms/
+<IfModule mod_headers.c>
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://*.githubusercontent.com; connect-src 'self' https://api.github.com https://*.githubusercontent.com https://unpkg.com/@sveltia/cms@0.270.0/ https://www.githubstatus.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  Header always set X-Robots-Tag "noindex, nofollow"
+  <FilesMatch "^(index\.html|config\.yml)$">
+    Header always set Cache-Control "no-store, max-age=0"
+  </FilesMatch>
+  # CMS-скрипт лежит по адресу без версии: после обновления пакета браузер должен ревалидировать
+  <If "%{REQUEST_URI} =~ m#^/admin/cms/#">
+    Header always set Cache-Control "no-cache"
+  </If>
+</IfModule>
+<IfModule mod_expires.c>
+  <FilesMatch "^(index\.html|config\.yml)$">
+    ExpiresActive Off
+  </FilesMatch>
+  <If "%{REQUEST_URI} =~ m#^/admin/cms/#">
+    ExpiresActive Off
+  </If>
+</IfModule>

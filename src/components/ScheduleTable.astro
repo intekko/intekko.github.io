@@ -1,6 +1,5 @@
 ---
 import Icon from './Icon.astro';
-import site from '../data/site.json';
 import { upcoming, courseBySlug, courseUrl, dirBySlug, directions, formatRange, STATUS, cityKey, formatKey, url } from '../lib/util';
 interface Props { limit?: number; filters?: boolean; courseSlug?: string; direction?: string }
 const { limit, filters = false, courseSlug, direction } = Astro.props;
@@ -17,7 +16,7 @@ const rows = shown.map((s) => {
   return { s, c, dir: dirBySlug(c.direction), st: STATUS[s.status] || STATUS.planned, dates: formatRange(s.start_date, s.end_date) };
 });
 ---
-<div class="schedule" data-schedule-root data-limit={limit || 0} data-course={courseSlug || ''} data-direction={direction || ''} data-endpoint={site.scheduleEndpoint}>
+<div class="schedule" data-schedule-root data-limit={limit || 0} data-course={courseSlug || ''} data-direction={direction || ''}>
   {filters && (
     <form class="filters" data-filters aria-label="Фильтры графика">
       <div class="field"><label for="f-dir">Направление</label><select id="f-dir" name="dir"><option value="">Все</option>{directions.map((d) => <option value={d.slug}>{d.title}</option>)}</select></div>
@@ -54,7 +53,7 @@ const rows = shown.map((s) => {
       </article>
     ))}
   </div>
-  <div class="sched-empty" data-empty hidden={rows.length > 0}>Ближайших дат пока нет — <button class="btn btn--sm btn--outline" type="button" data-lead data-course={courseSlug || ''}>оставьте заявку</button>, сообщим о наборе.</div>
+  <div class="sched-empty" data-empty hidden={rows.length > 0}>Ближайших дат пока нет – <button class="btn btn--sm btn--outline" type="button" data-lead data-course={courseSlug || ''}>оставьте заявку</button>, сообщим о наборе.</div>
   <script type="application/ld+json" set:html={JSON.stringify(rows.map(({ s, c }) => ({
     '@context': 'https://schema.org', '@type': 'CourseInstance', name: c.title, startDate: s.start_date, endDate: s.end_date,
     courseMode: formatKey(s.format) === 'online' ? 'online' : 'onsite', inLanguage: s.language.toLowerCase(),

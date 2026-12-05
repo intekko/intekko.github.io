@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import site from '../data/site.json';
+import site from '../lib/site';
 import { directions, url } from '../lib/util';
 const path = Astro.url.pathname;
 const phone = site.phones[0];
@@ -8,7 +8,7 @@ const cur = (p: string) => (path.startsWith(url(p)) ? 'page' : undefined);
 ---
 <header class="header">
   <div class="wrap header__in">
-    <a class="header__logo" href={url('/')} aria-label="INTEKKO — на главную"><img src={url('/logo/intekko-logo-white.svg')} alt="INTEKKO" width="150" height="26" /></a>
+    <a class="header__logo" href={url('/')} aria-label="INTEKKO – на главную"><img src={url('/logo/intekko-logo-white.svg')} alt="INTEKKO" width="150" height="26" /></a>
     <nav class="nav" aria-label="Основное меню">
       <div class="nav__dd" data-dd>
         <button type="button" aria-expanded="false" aria-haspopup="true">Курсы <Icon name="chevron" size={16} /></button>

@@ -5,8 +5,10 @@ import SectionHead from '../components/SectionHead.astro';
 import LeadForm from '../components/LeadForm.astro';
 import consulting from '../data/consulting.json';
 import { url } from '../lib/util';
+const n = consulting.services.length;
+const word = n % 10 === 1 && n % 100 !== 11 ? 'направление' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'направления' : 'направлений';
 ---
-<Base title="Консалтинг по ТБ, ОТ и ООС — аудит и построение систем" description="Консалтинг INTEKKO: аудит систем менеджмента БиОТ и ООС, контроль подрядчиков, культура безопасности, «Жизненно важные правила», наряд-допуск, тендерная документация, Train the Trainer.">
+<Base title="Консалтинг по ТБ, ОТ и ООС – аудит и построение систем" description="Консалтинг INTEKKO: аудит систем менеджмента БиОТ и ООС, контроль подрядчиков, культура безопасности, «Жизненно важные правила», наряд-допуск, тендерная документация, Train the Trainer.">
   <section class="page-hero">
     <div class="wrap">
       <nav class="crumbs" aria-label="Хлебные крошки"><a href={url('/')}>Главная</a> / <span>Консалтинг</span></nav>
@@ -25,7 +27,7 @@ import { url } from '../lib/util';
   </section>
   <section class="section section--white">
     <div class="wrap">
-      <SectionHead eyebrow="Услуги" title="16 направлений консалтинга" text="А также: аудит курсов по вождению на соответствие RoSPA, подготовка внутренних тренеров (Train the Trainer), разработка курсов в корпоративном стиле заказчика." />
+      <SectionHead eyebrow="Услуги" title={`${n} ${word} консалтинга`} text="А также: аудит курсов по вождению на соответствие RoSPA, подготовка внутренних тренеров (Train the Trainer), разработка курсов в корпоративном стиле заказчика." />
       <ol class="numlist">{consulting.services.map((s) => <li>{s}</li>)}</ol>
     </div>
   </section>
