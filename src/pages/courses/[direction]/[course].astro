@@ -29,7 +29,7 @@ const desc = c.seo.description || `${c.summary} Очно, выездом и он
 const schema = [
   { '@context': 'https://schema.org', '@type': 'Course', name: c.title, description: c.summary, provider: { '@type': 'EducationalOrganization', name: 'INTEKKO', sameAs: 'https://intekko.kz' }, inLanguage: c.languages,
     hasCourseInstance: dates.map((s) => ({ '@type': 'CourseInstance', startDate: s.start_date, endDate: s.end_date, courseMode: /дистанц|виртуал/i.test(s.format) ? 'online' : 'onsite', location: s.city })) },
-  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
   { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Главная', item: new URL(url('/'), Astro.site).href },
     { '@type': 'ListItem', position: 2, name: 'Курсы', item: new URL(url('/courses/'), Astro.site).href },
@@ -37,7 +37,7 @@ const schema = [
     { '@type': 'ListItem', position: 4, name: c.shortTitle } ] },
 ];
 ---
-<Base title={pageTitle} description={desc} schema={schema} image={`/img/${c.image}.webp`}>
+<Base title={pageTitle} description={desc} schema={schema} image={c.image ? `/img/${c.image}.webp` : undefined}>
   <section class="page-hero">
     <div class="wrap">
       <nav class="crumbs" aria-label="Хлебные крошки"><a href={url('/')}>Главная</a> / <a href={url('/courses/')}>Курсы</a> / <a href={url(`/courses/${d.slug}/`)}>{d.title}</a> / <span>{c.shortTitle}</span></nav>
@@ -64,7 +64,7 @@ const schema = [
         <section>
           <span class="eyebrow">Программа</span>
           <h2>Что изучаем</h2>
-          {c.modules.map(([t, x], i) => (<details class="acc" open={i === 0}><summary>{t}<Icon name="chevron" class="chev" /></summary><div>{x}</div></details>))}
+          {c.modules.map(({ title: t, text: x }, i) => (<details class="acc" open={i === 0}><summary>{t}<Icon name="chevron" class="chev" /></summary><div>{x}</div></details>))}
         </section>
         <section>
           <span class="eyebrow">Сертификат</span>
@@ -93,7 +93,7 @@ const schema = [
           <section>
             <span class="eyebrow">FAQ</span>
             <h2>Частые вопросы</h2>
-            {c.faq.map(([q, a]) => (<details class="acc"><summary>{q}<Icon name="chevron" class="chev" /></summary><div>{a}</div></details>))}
+            {c.faq.map(({ q, a }) => (<details class="acc"><summary>{q}<Icon name="chevron" class="chev" /></summary><div>{a}</div></details>))}
           </section>
         )}
       </div>

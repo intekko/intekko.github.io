@@ -1,11 +1,22 @@
-import data from '../data/courses.json';
+import courseData from '../data/courses.json';
+import directionData from '../data/directions.json';
 import schedule from '../data/schedule.json';
 import options from '../data/options.json';
 
-export type Course = (typeof data.courses)[number];
-export type Direction = (typeof data.directions)[number];
-export const directions = [...data.directions].sort((a, b) => a.order - b.order);
-export const courses = data.courses as Course[];
+/** Курс каталога. Поля и их порядок — те же, что в админке (/admin/config.yml → «Курсы»); пустые необязательные поля — '' или []. */
+export interface Course {
+  slug: string; direction: string; subgroup: string; title: string; shortTitle: string;
+  formats: string[]; duration: string; languages: string[]; certificate: string;
+  flagship: boolean; hasPage: boolean; status: string; summary: string;
+  keywords: string[]; audience: string[];
+  modules: { title: string; text: string }[]; faq: { q: string; a: string }[];
+  seo: { title: string; description: string }; image: string;
+}
+// Порядок курсов и направлений на сайте — порядок в файлах (в админке меняется перетаскиванием).
+export const courses = courseData as Course[];
+/** Направления; count считается по каталогу, а не хранится в данных */
+export const directions = directionData.items.map((d) => ({ ...d, count: courses.filter((c) => c.direction === d.slug).length }));
+export type Direction = (typeof directions)[number];
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 /** Ссылка с учётом base-пути (GitHub Pages / hoster.kz) */
@@ -45,6 +56,13 @@ export const LANGUAGES = options.languages;
 /** Форматы графика; от них зависит фильтр «Онлайн / Очный класс» (formatKey ищет «дистанц» / «виртуал») */
 export const FORMATS = options.formats;
 export const formatKey = (f: string) => (/дистанц|виртуал/i.test(f) ? 'online' : 'offline');
+/** Справочники полей курса (src/data/options.json) — для админки */
+export const COURSE_STATUS = options.courseStatuses;
+export const COURSE_IMAGES = options.courseImages;
+
+/** «1 курс», «3 курса», «11 курсов» */
+export const plural = (n: number, [one, few, many]: [string, string, string]) =>
+  n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
 
 /** Компактный индекс курсов для клиентского JS (поиск, график, форма) */
 export const courseIndex = courses.map((c) => ({ s: c.slug, t: c.title, st: c.shortTitle, d: c.direction, k: c.keywords.join(' '), u: courseUrl(c), f: c.formats, c: c.certificate, cs: c.status }));

@@ -1,0 +1,40 @@
+{
+  "items": [
+    {
+      "slug": "driving",
+      "title": "Безопасное вождение и транспорт",
+      "icon": "car",
+      "short": "RoSPA, зимнее вождение, ДОПОГ, погрузчики"
+    },
+    {
+      "slug": "international",
+      "title": "Международные курсы",
+      "icon": "globe",
+      "short": "IOSH Managing Safely, HAZOP & HAZID, COSHH, NDT"
+    },
+    {
+      "slug": "kz-mandatory",
+      "title": "Обязательные курсы РК",
+      "icon": "shield",
+      "short": "БиОТ, ПТМ, ПромБез, электробезопасность, первая помощь"
+    },
+    {
+      "slug": "hse",
+      "title": "Общие курсы ТБ и ОТ",
+      "icon": "hardhat",
+      "short": "Высота, замкнутые пространства, LOTO, JSA, рабочие профессии"
+    },
+    {
+      "slug": "iso-ecology",
+      "title": "ISO и экология",
+      "icon": "leaf",
+      "short": "ISO 9001, 14001, 45001, экологический кодекс, отходы"
+    },
+    {
+      "slug": "soft-skills",
+      "title": "Soft skills, HR и финансы",
+      "icon": "users",
+      "short": "Лидерство, коммуникации, трудовое право, МСФО"
+    }
+  ]
+}

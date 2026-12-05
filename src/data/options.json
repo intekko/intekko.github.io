@@ -17,7 +17,16 @@
     { "value": "planned", "label": "Планируется", "cls": "badge--planned" },
     { "value": "closed", "label": "Набор закрыт", "cls": "badge--closed" }
   ],
+  "courseFormats": ["center", "onsite", "webinar", "elearning"],
+  "courseLanguages": ["ru", "kk", "en"],
+  "certificates": ["rospa", "iosh", "nebosh", "kz", "intekko"],
+  "courseStatuses": [
+    { "value": "active", "label": "Действующий" },
+    { "value": "coming_soon", "label": "Готовится (с пометкой «планируется», без записи в форме)" }
+  ],
+  "courseImages": ["classroom", "consulting", "driving-group", "driving-rospa", "driving-winter", "first-aid", "fleet", "hero-instructors", "team-bus", "webinar"],
   "patterns": {
+    "slug": ["^[a-z0-9][a-z0-9-]*$", "Только строчная латиница, цифры и дефис, напр. winter-driving"],
     "scheduleId": ["^[a-z0-9][a-z0-9-]*$", "Только строчная латиница, цифры и дефис, напр. 2026-11-ptm-ast"],
     "email": ["^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$", "Неверный e-mail, напр. sales@intekko.kz"],
     "instagram": ["^https://(www\\.)?instagram\\.com/", "Ссылка должна начинаться с https://www.instagram.com/"],

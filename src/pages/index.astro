@@ -6,7 +6,7 @@ import ScheduleTable from '../components/ScheduleTable.astro';
 import LeadForm from '../components/LeadForm.astro';
 import site from '../lib/site';
 import consulting from '../data/consulting.json';
-import { directions, courses, courseBySlug, courseUrl, url } from '../lib/util';
+import { directions, courses, courseBySlug, courseUrl, url, plural } from '../lib/util';
 
 const dirExamples: Record<string, string[]> = {
   driving: ['RoSPA Безопасное вождение', 'Зимнее вождение', 'ДОПОГ/ADR', 'Погрузчики и штабелёры'],
@@ -16,7 +16,8 @@ const dirExamples: Record<string, string[]> = {
   'iso-ecology': ['ISO 9001, 14001, 45001', 'Внутренний аудитор ISO', 'Экологический кодекс РК', 'Управление отходами'],
   'soft-skills': ['Навыки лидерства', 'Трудовой кодекс РК', 'Деловые переговоры', 'Финансы и МСФО'],
 };
-const flagship = ['rospa-defensive-driving', 'winter-driving', 'safe-driving-general'].map((s) => courseBySlug(s)!);
+// Курсы в блоках главной заданы по slug; курс, удалённый из каталога в админке, просто пропускается.
+const flagship = ['rospa-defensive-driving', 'winter-driving', 'safe-driving-general'].flatMap((s) => courseBySlug(s) ?? []);
 const flagLabel: Record<string, string> = { 'rospa-defensive-driving': 'RoSPA Level 2', 'winter-driving': 'Сезонный курс', 'safe-driving-general': 'Сертификат INTEKKO' };
 const phone = site.phones[0];
 ---
@@ -97,8 +98,8 @@ const phone = site.phones[0];
           <a class="card dir-card reveal" href={url(`/courses/${d.slug}/`)}>
             <span class="icon-box"><Icon name={d.icon} /></span>
             <h3>{d.title}</h3>
-            <ul>{dirExamples[d.slug].map((e) => <li>{e}</li>)}</ul>
-            <span class="more">{d.count} курсов →</span>
+            <ul>{(dirExamples[d.slug] ?? []).map((e) => <li>{e}</li>)}</ul>
+            <span class="more">{d.count} {plural(d.count, ['курс', 'курса', 'курсов'])} →</span>
           </a>
         ))}
       </div>
@@ -168,9 +169,7 @@ const phone = site.phones[0];
       <div>
         <SectionHead eyebrow="Законодательство РК" title="Обязательное обучение без лишних хлопот" text="Проводим обучение и проверку знаний с выдачей удостоверений установленного образца." />
         <div class="mand__chips">
-          {[['ptm', 'Пожарно-технический минимум'], ['biot', 'Безопасность и охрана труда'], ['prombez', 'Промышленная безопасность'], ['electrical-safety-i', 'Электробезопасность'], ['first-aid', 'Первая помощь'], ['civil-defense', 'Гражданская оборона']].map(([s, t]) => (
-            <a class="chip" href={courseUrl(courseBySlug(s)!)}><Icon name="checkCircle" size={18} />{t}</a>
-          ))}
+          {[['ptm', 'Пожарно-технический минимум'], ['biot', 'Безопасность и охрана труда'], ['prombez', 'Промышленная безопасность'], ['electrical-safety-i', 'Электробезопасность'], ['first-aid', 'Первая помощь'], ['civil-defense', 'Гражданская оборона']].flatMap(([s, t]) => { const c = courseBySlug(s); return c ? [<a class="chip" href={courseUrl(c)}><Icon name="checkCircle" size={18} />{t}</a>] : []; })}
         </div>
         <p class="muted" style="margin:16px 0">Периодичность – ежегодно или раз в 3 года, в зависимости от курса. Многие курсы доступны онлайн – на BilimLMS.com или в формате вебинара.</p>
         <button class="btn btn--primary" type="button" data-lead data-title="Обязательное обучение по законодательству РК">Узнать, какое обучение обязательно для вашей компании</button>

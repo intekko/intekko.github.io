@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 const text = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const read = (p) => JSON.parse(text(p));
 const contacts = read('../src/data/contacts.json');
-const { courses } = read('../src/data/courses.json');
+const courses = read('../src/data/courses.json');
+const directions = read('../src/data/directions.json').items;
 const sched = read('../src/data/schedule.json');
 const about = read('../src/data/about.json');
 const consulting = read('../src/data/consulting.json');
@@ -31,9 +32,41 @@ if (!RE.instagram.test(contacts.instagram || '')) errors.push(`[contacts] ссы
 if (!RE.telegram.test(contacts.telegram || '')) errors.push(`[contacts] ссылка Telegram должна начинаться с https://t.me/: ${contacts.telegram}`);
 need('[contacts]', contacts, ['address', 'instagramHandle']);
 
+// Направления
+const dirSlugs = new Set();
+for (const [i, d] of directions.entries()) {
+  const tag = `[directions ${d.slug || i + 1}]`;
+  if (!RE.slug.test(d.slug || '')) errors.push(`${tag} неверный slug: только строчная латиница, цифры и дефис`);
+  else if (dirSlugs.has(d.slug)) errors.push(`${tag} дубль slug`);
+  dirSlugs.add(d.slug);
+  need(tag, d, ['title', 'short']);
+  if (!ICON_NAMES.has(d.icon)) errors.push(`${tag} неизвестная иконка: ${d.icon}`);
+}
+
 // Курсы
 const slugs = new Set();
-for (const c of courses) { if (slugs.has(c.slug)) errors.push(`[courses] дубль slug: ${c.slug}`); slugs.add(c.slug); }
+const within = (tag, name, values, allowed) => {
+  if (!Array.isArray(values) || !values.length) errors.push(`${tag} «${name}»: нужно выбрать хотя бы одно значение`);
+  else for (const v of values) if (!allowed.includes(v)) errors.push(`${tag} «${name}»: неизвестное значение ${v} (допустимы: ${allowed.join(', ')})`);
+};
+for (const [i, c] of courses.entries()) {
+  const tag = `[courses ${c.slug || '№' + (i + 1)}]`;
+  if (!RE.slug.test(c.slug || '')) errors.push(`${tag} неверный slug: только строчная латиница, цифры и дефис`);
+  else if (slugs.has(c.slug)) errors.push(`${tag} дубль slug: адрес курса должен быть уникальным`);
+  slugs.add(c.slug);
+  need(tag, c, ['title', 'shortTitle']);
+  if (!dirSlugs.has(c.direction)) errors.push(`${tag} неизвестное направление: ${c.direction}`);
+  within(tag, 'Форматы', c.formats, options.courseFormats);
+  within(tag, 'Языки', c.languages, options.courseLanguages);
+  if (!options.certificates.includes(c.certificate)) errors.push(`${tag} неизвестный документ об обучении: ${c.certificate}`);
+  if (!options.courseStatuses.some((s) => s.value === c.status)) errors.push(`${tag} неизвестный статус: ${c.status}`);
+  if (c.image && !options.courseImages.includes(c.image)) errors.push(`${tag} неизвестное фото: ${c.image} (допустимы: ${options.courseImages.join(', ')})`);
+  // По этим полям строятся страница курса и поиск: без списка шаблон упадёт
+  for (const k of ['keywords', 'audience', 'modules', 'faq']) if (!Array.isArray(c[k])) errors.push(`${tag} поле «${k}» должно быть списком`);
+  for (const [j, m] of (Array.isArray(c.modules) ? c.modules : []).entries()) need(`${tag} модуль ${j + 1}:`, m, ['title']);
+  for (const [j, f] of (Array.isArray(c.faq) ? c.faq : []).entries()) need(`${tag} вопрос ${j + 1}:`, f, ['q', 'a']);
+  if (c.hasPage) need(`${tag} (есть своя страница)`, c, ['summary']);
+}
 
 // График
 const CITIES = new Set(options.cities.map((c) => c.name));
@@ -80,4 +113,4 @@ for (const [i, s] of (consulting.services || []).entries()) if (!filled(s)) erro
 if (!consulting.services?.length) errors.push('[consulting] список услуг пуст');
 
 if (errors.length) { console.error('check-data: ошибки в данных сайта (src/data/*.json):\n' + errors.map((e) => '  - ' + e).join('\n')); process.exit(1); }
-console.log(`check-data: OK (${courses.length} курсов, ${contacts.phones.length} телефон(а), ${sched.items.length} дат в графике, ${ICON_NAMES.size} иконок)`);
+console.log(`check-data: OK (${courses.length} курсов, ${directions.length} направлений, ${contacts.phones.length} телефон(а), ${sched.items.length} дат в графике, ${ICON_NAMES.size} иконок)`);
