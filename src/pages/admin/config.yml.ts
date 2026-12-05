@@ -3,7 +3,7 @@
 // JSON — валидный YAML, поэтому отдаём JSON-текст.
 // Важно: CMS может выбросить из файла ключи, не описанные здесь, — каждый ключ редактируемого JSON должен быть описан.
 import type { APIRoute } from 'astro';
-import { courses, directions, STATUS, CITY_KEY, LANGUAGES, FORMATS, FORMAT_LABEL, CERT_LABEL, LANG_LABEL, COURSE_STATUS, COURSE_IMAGES } from '../../lib/util';
+import { courses, directions, STATUS, CITY_KEY, LANGUAGES, FORMATS, FORMAT_LABEL, CERT_LABEL, LANG_LABEL, COURSE_STATUS } from '../../lib/util';
 import options from '../../data/options.json';
 import { ICONS } from '../../lib/icons';
 
@@ -165,7 +165,10 @@ const catalog = {
         { name: 'description', label: 'Описание для поисковиков (description)', widget: 'text', required: false },
       ],
     },
-    { name: 'image', label: 'Фото', widget: 'select', required: false, options: opt(COURSE_IMAGES), hint: 'Файл из public/img (.webp). Новое фото добавляет разработчик.' },
+    {
+      name: 'image', label: 'Фото', widget: 'image', required: false, choose_url: false, accept: 'image/jpeg,image/png,image/webp',
+      hint: 'Горизонтальное фото, лучше от 1200 px по ширине. Показывается на странице курса и в карточках; при загрузке сжимается автоматически.',
+    },
   ],
 };
 
@@ -178,9 +181,15 @@ const config = {
       delete: 'content: {{slug}} — удалено через админку',
     },
   },
-  // Полей с картинками нет, но без media_folder Sveltia CMS не запускается («Папка медиа не определена»).
+  // Загрузки из админки (фото курсов). Остальные картинки сайта лежат в public/img и из админки не видны.
   media_folder: 'public/img/uploads',
   public_folder: '/img/uploads',
+  // Фото при загрузке приводится к WebP не шире 1600 px: редактор может прислать снимок с телефона на 5–10 МБ.
+  // Имя файла генерируется: кириллица и пробелы в исходном имени не должны попадать в адрес.
+  media_libraries: {
+    default: { config: { max_file_size: 15 * 1024 * 1024, filename_template: 'course-{{uuid_short}}', transformations: { raster_image: { format: 'webp', quality: 82, width: 1600, height: 1600 } } } },
+    stock_assets: false,
+  },
   collections: [catalog, { name: 'pages', label: 'Разделы сайта', files: [schedule, directionsFile, consulting, contacts, about] }],
 };
 

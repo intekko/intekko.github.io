@@ -10,7 +10,10 @@ export interface Course {
   flagship: boolean; hasPage: boolean; status: string; summary: string;
   keywords: string[]; audience: string[];
   modules: { title: string; text: string }[]; faq: { q: string; a: string }[];
-  seo: { title: string; description: string }; image: string;
+  /** null, если в админке блок SEO не заполняли */
+  seo: { title: string; description: string } | null;
+  /** Публичный путь к фото (/img/…), пусто — без фото. Новые фото админка кладёт в public/img/uploads. */
+  image: string;
 }
 // Порядок курсов и направлений на сайте — порядок в файлах (в админке меняется перетаскиванием).
 export const courses = courseData as Course[];
@@ -58,7 +61,6 @@ export const FORMATS = options.formats;
 export const formatKey = (f: string) => (/дистанц|виртуал/i.test(f) ? 'online' : 'offline');
 /** Справочники полей курса (src/data/options.json) — для админки */
 export const COURSE_STATUS = options.courseStatuses;
-export const COURSE_IMAGES = options.courseImages;
 
 /** «1 курс», «3 курса», «11 курсов» */
 export const plural = (n: number, [one, few, many]: [string, string, string]) =>

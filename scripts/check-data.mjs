@@ -1,7 +1,7 @@
 // Проверка данных перед сборкой. Файлы в src/data/ правят и разработчики, и админка (/admin/),
 // поэтому всё, что CMS могла пропустить (ручная правка JSON, старый конфиг админки), ловим здесь, до публикации.
 // Справочники (города, форматы, языки, статусы, шаблоны) — src/data/options.json, те же, что у сайта и админки.
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 const text = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const read = (p) => JSON.parse(text(p));
 const contacts = read('../src/data/contacts.json');
@@ -60,7 +60,9 @@ for (const [i, c] of courses.entries()) {
   within(tag, 'Языки', c.languages, options.courseLanguages);
   if (!options.certificates.includes(c.certificate)) errors.push(`${tag} неизвестный документ об обучении: ${c.certificate}`);
   if (!options.courseStatuses.some((s) => s.value === c.status)) errors.push(`${tag} неизвестный статус: ${c.status}`);
-  if (c.image && !options.courseImages.includes(c.image)) errors.push(`${tag} неизвестное фото: ${c.image} (допустимы: ${options.courseImages.join(', ')})`);
+  if (c.image && !RE.image.test(c.image)) errors.push(`${tag} неверный путь к фото: ${c.image} (нужно /img/… и .webp, .jpg или .png)`);
+  // Пропавший файл фото сборку не останавливает: фото могли удалить в медиатеке админки, сайт при этом должен публиковаться
+  else if (c.image && !existsSync(new URL('../public' + c.image, import.meta.url))) console.warn(`check-data: ${tag} файл фото не найден: public${c.image}`);
   // По этим полям строятся страница курса и поиск: без списка шаблон упадёт
   for (const k of ['keywords', 'audience', 'modules', 'faq']) if (!Array.isArray(c[k])) errors.push(`${tag} поле «${k}» должно быть списком`);
   for (const [j, m] of (Array.isArray(c.modules) ? c.modules : []).entries()) need(`${tag} модуль ${j + 1}:`, m, ['title']);

@@ -76,7 +76,7 @@
       "title": "",
       "description": ""
     },
-    "image": "driving-rospa"
+    "image": "/img/driving-rospa.webp"
   },
   {
     "slug": "winter-driving",
@@ -149,7 +149,7 @@
       "title": "",
       "description": ""
     },
-    "image": "driving-winter"
+    "image": "/img/driving-winter.webp"
   },
   {
     "slug": "safe-driving-general",
@@ -220,7 +220,7 @@
       "title": "",
       "description": ""
     },
-    "image": "driving-group"
+    "image": "/img/driving-group.webp"
   },
   {
     "slug": "bezopasnost-pri-primenenii-vilochnogo-pogruzchika-mini-pogruzchika",
@@ -473,7 +473,7 @@
       "title": "",
       "description": ""
     },
-    "image": "classroom"
+    "image": "/img/classroom.webp"
   },
   {
     "slug": "nebosh-igc",
@@ -613,7 +613,7 @@
       "title": "",
       "description": ""
     },
-    "image": "consulting"
+    "image": "/img/consulting.webp"
   },
   {
     "slug": "coshh",
@@ -757,7 +757,7 @@
       "title": "",
       "description": ""
     },
-    "image": "classroom"
+    "image": "/img/classroom.webp"
   },
   {
     "slug": "ptm",
@@ -827,7 +827,7 @@
       "title": "",
       "description": ""
     },
-    "image": "classroom"
+    "image": "/img/classroom.webp"
   },
   {
     "slug": "prombez",
@@ -897,7 +897,7 @@
       "title": "",
       "description": ""
     },
-    "image": "hero-instructors"
+    "image": "/img/hero-instructors.webp"
   },
   {
     "slug": "popb-kompressornye-stantsii",
@@ -1917,7 +1917,7 @@
       "title": "",
       "description": ""
     },
-    "image": "first-aid"
+    "image": "/img/first-aid.webp"
   },
   {
     "slug": "civil-defense",
@@ -2020,7 +2020,7 @@
       "title": "",
       "description": ""
     },
-    "image": "hero-instructors"
+    "image": "/img/hero-instructors.webp"
   },
   {
     "slug": "rassledovanie-proisshestviy",

@@ -117,7 +117,7 @@ const phone = site.phones[0];
       <div class="grid grid-3">
         {flagship.map((c) => (
           <article class="card photo-card reveal">
-            <img src={url(`/img/${c.image}.webp`)} alt={c.title} width="608" height="342" loading="lazy" />
+            {c.image && <img src={url(c.image)} alt={c.title} width="608" height="342" loading="lazy" />}
             <div class="photo-card__body">
               <span class="eyebrow" style="margin:0">{flagLabel[c.slug]}</span>
               <h3>{c.title}</h3>

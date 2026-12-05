@@ -24,8 +24,8 @@ const why = [
   ['Гибкий формат', 'В центре в Астане, на вашем объекте или онлайн.'],
   ['Кейсы из вашей отрасли', 'Адаптируем примеры и практику под специфику заказчика.'],
 ];
-const pageTitle = c.seo.title || `${c.title} – обучение в Казахстане`;
-const desc = c.seo.description || `${c.summary} Очно, выездом и онлайн. Запись на ближайшие даты.`;
+const pageTitle = c.seo?.title || `${c.title} – обучение в Казахстане`;
+const desc = c.seo?.description || `${c.summary} Очно, выездом и онлайн. Запись на ближайшие даты.`;
 const schema = [
   { '@context': 'https://schema.org', '@type': 'Course', name: c.title, description: c.summary, provider: { '@type': 'EducationalOrganization', name: 'INTEKKO', sameAs: 'https://intekko.kz' }, inLanguage: c.languages,
     hasCourseInstance: dates.map((s) => ({ '@type': 'CourseInstance', startDate: s.start_date, endDate: s.end_date, courseMode: /дистанц|виртуал/i.test(s.format) ? 'online' : 'onsite', location: s.city })) },
@@ -37,7 +37,7 @@ const schema = [
     { '@type': 'ListItem', position: 4, name: c.shortTitle } ] },
 ];
 ---
-<Base title={pageTitle} description={desc} schema={schema} image={c.image ? `/img/${c.image}.webp` : undefined}>
+<Base title={pageTitle} description={desc} schema={schema} image={c.image || undefined}>
   <section class="page-hero">
     <div class="wrap">
       <nav class="crumbs" aria-label="Хлебные крошки"><a href={url('/')}>Главная</a> / <a href={url('/courses/')}>Курсы</a> / <a href={url(`/courses/${d.slug}/`)}>{d.title}</a> / <span>{c.shortTitle}</span></nav>
@@ -55,7 +55,7 @@ const schema = [
   <section class="section" style="padding-top:40px">
     <div class="wrap course-layout">
       <div class="content">
-        {c.image && <img src={url(`/img/${c.image}.webp`)} alt={c.title} width="1200" height="500" style="border-radius:var(--radius);width:100%;aspect-ratio:21/8;object-fit:cover;margin-bottom:36px" />}
+        {c.image && <img src={url(c.image)} alt={c.title} width="1200" height="500" style="border-radius:var(--radius);width:100%;aspect-ratio:21/8;object-fit:cover;margin-bottom:36px" />}
         <section>
           <span class="eyebrow">Для кого</span>
           <h2>Кому подходит курс</h2>
