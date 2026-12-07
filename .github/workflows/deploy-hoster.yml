@@ -1,5 +1,7 @@
-name: Deploy to hoster.kz (SFTP)
-# Запускается вручную, когда будут доступы к хостингу. Секреты: SFTP_HOST, SFTP_USER, SFTP_PASSWORD, SFTP_PATH.
+name: Deploy to hoster.kz (FTP)
+# Запускается только вручную. На виртуальном хостинге hoster.kz есть только FTP (порт 21), SSH и SFTP нет.
+# Секреты FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_PATH хранятся в environment «production», а не в репозитории:
+# их получает только job deploy, и только после одобрения владельцем (Settings → Environments → production).
 # Зеркалирование с удалением: на сервере исчезает всё, чего нет в dist/ (кроме исключений ниже).
 # По умолчанию dry_run=true: lftp только печатает, что зальёт и удалит. Для реального деплоя галочку нужно снять.
 on:
@@ -9,31 +11,71 @@ on:
         description: 'Пробный прогон: только показать, что будет залито и удалено'
         type: boolean
         default: true
+permissions:
+  contents: read
+concurrency:
+  group: deploy-hoster
+  cancel-in-progress: false
 jobs:
-  deploy:
+  # Сборка выполняет код из репозитория (npm ci, скрипты сборки), поэтому секретов здесь нет.
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
-        env: { SITE_URL: 'https://intekko.kz', BASE_PATH: '/' }
-      - name: Mirror dist/ to server via SFTP (lftp)
+        env: { SITE_URL: 'https://intekko.kz', BASE_PATH: '/', DEPLOY_TARGET: production }
+      - name: Боевая сборка не должна содержать FormSubmit (ПДн не уходят за рубеж)
+        run: |
+          if grep -rIl 'formsubmit' dist/; then
+            echo '::error::В dist/ найден адрес FormSubmit — деплой остановлен.'; exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          include-hidden-files: true   # .htaccess: без него mirror --delete стёр бы его на сервере
+          if-no-files-found: error
+          retention-days: 1
+  # Здесь нет checkout и npm: код из репозитория рядом с паролем не исполняется.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - name: Mirror dist/ to server via FTPS (lftp)
         env:
-          SFTP_HOST: ${{ secrets.SFTP_HOST }}
-          SFTP_USER: ${{ secrets.SFTP_USER }}
-          LFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
-          SFTP_PATH: ${{ secrets.SFTP_PATH }}
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USER: ${{ secrets.FTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PATH: ${{ secrets.FTP_PATH }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
+          # mirror --delete в корне аккаунта стёр бы config.php и логи заявок: путь — только папка сайта.
+          case "$FTP_PATH" in
+            ''|/|.|./) echo '::error::FTP_PATH должен указывать на папку сайта (например, /httpdocs).'; exit 1 ;;
+          esac
+          test -f dist/index.html && test -f dist/.htaccess || { echo '::error::Сборка неполная.'; exit 1; }
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
           OPTS=""
           if [ "$DRY_RUN" != "false" ]; then OPTS="--dry-run"; fi
+          # Только шифрованное соединение (явный TLS): если сервер его не поддержит, lftp завершится
+          # с ошибкой и пароль открытым текстом не уйдёт. Пароль берётся из LFTP_PASSWORD.
           # Сначала заливка, потом удаление (поведение lftp по умолчанию; --delete-first не используем).
           # Исключения: то, что создаёт хостинг и чего нет в сборке (не удаляем и не перезаписываем).
-          lftp -u "$SFTP_USER" --env-password "sftp://$SFTP_HOST" -e "
-            set sftp:auto-confirm yes;
+          lftp -u "$FTP_USER" --env-password "ftp://$FTP_HOST" -e "
+            set cmd:fail-exit yes;
+            set ftp:ssl-force yes;
+            set ftp:ssl-protect-data yes;
+            set ssl:verify-certificate yes;
+            set ftp:passive-mode yes;
+            set net:max-retries 3;
+            set net:timeout 30;
             mirror -R --only-newer --delete --verbose $OPTS \
               --exclude-glob .well-known/ \
               --exclude-glob cgi-bin/ \
@@ -47,5 +89,5 @@ jobs:
               --exclude-glob error_log \
               --exclude-glob php_errorlog \
               --exclude-glob .ftpquota \
-              dist/ \"$SFTP_PATH\";
+              dist/ \"$FTP_PATH\";
             quit"

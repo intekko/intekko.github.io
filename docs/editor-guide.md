@@ -133,7 +133,7 @@ npm run dev
 Пока сайт работает как превью на https://intekko.github.io/ — шаг 5 публикует именно туда.
 
 Когда администратор подключит хостинг hoster.kz, на боевой адрес публикация делается одной кнопкой:
-GitHub → репозиторий → **Actions** → слева **Deploy to hoster.kz (SFTP)** → справа **Run workflow** → **Run workflow**.
+GitHub → репозиторий → **Actions** → слева **Deploy to hoster.kz (FTP)** → справа **Run workflow** → **Run workflow**.
 
 Порядок всегда такой: сначала Push (Часть 4, шаг 5) → проверили превью → затем Run workflow для боевого сайта.
 
