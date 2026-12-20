@@ -60,6 +60,9 @@ jobs:
           # mirror --delete в корне аккаунта стёр бы config.php, логи и почтовые настройки,
           # поэтому ниже проверяем, что в целевой папке нет признаков корня подписки.
           if [ -z "$FTP_PATH" ]; then echo '::error::FTP_PATH не задан.'; exit 1; fi
+          # Путь передаётся в lftp без кавычек (экранированные кавычки lftp понимал как часть имени папки),
+          # поэтому пробелы, кавычки и ; в нём запрещены.
+          if printf '%s' "$FTP_PATH" | grep -q "[[:space:]\"';]"; then echo '::error::FTP_PATH не должен содержать пробелы, кавычки и ;'; exit 1; fi
           test -f dist/index.html && test -f dist/.htaccess || { echo '::error::Сборка неполная.'; exit 1; }
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
           OPTS=""
@@ -71,7 +74,7 @@ jobs:
           LFTP_SET="set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ssl:verify-certificate yes; set ftp:passive-mode yes; set net:max-retries 3; set net:timeout 30;"
           # Страховка: в корне подписки лежат httpdocs/, error_docs/, logs/. Если они видны в целевой
           # папке, значит, путь или пользователь указаны неверно — деплой останавливается до любых изменений.
-          LISTING=$(lftp -u "$FTP_USER" --env-password "ftp://$FTP_HOST" -e "$LFTP_SET cd \"$FTP_PATH\"; cls -1 -a; quit")
+          LISTING=$(lftp -u "$FTP_USER" --env-password "ftp://$FTP_HOST" -e "$LFTP_SET cd $FTP_PATH; cls -1 -a; quit")
           echo "Содержимое целевой папки:"; echo "$LISTING"
           if echo "$LISTING" | grep -qE '^(httpdocs|error_docs|logs)/?$'; then
             echo '::error::Целевая папка похожа на корень подписки (httpdocs/, error_docs/ или logs/). Деплой остановлен.'; exit 1
@@ -97,5 +100,5 @@ jobs:
               --exclude-glob error_log \
               --exclude-glob php_errorlog \
               --exclude-glob .ftpquota \
-              dist/ \"$FTP_PATH\";
+              dist/ $FTP_PATH;
             quit"
