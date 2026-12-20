@@ -56,10 +56,10 @@ jobs:
           FTP_PATH: ${{ secrets.FTP_PATH }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          # mirror --delete в корне аккаунта стёр бы config.php и логи заявок: путь — только папка сайта.
-          case "$FTP_PATH" in
-            ''|/|.|./) echo '::error::FTP_PATH должен указывать на папку сайта (например, /httpdocs).'; exit 1 ;;
-          esac
+          # FTP-пользователь деплоя в Plesk заперт в httpdocs: для него папка сайта — это «/».
+          # mirror --delete в корне аккаунта стёр бы config.php, логи и почтовые настройки,
+          # поэтому ниже проверяем, что в целевой папке нет признаков корня подписки.
+          if [ -z "$FTP_PATH" ]; then echo '::error::FTP_PATH не задан.'; exit 1; fi
           test -f dist/index.html && test -f dist/.htaccess || { echo '::error::Сборка неполная.'; exit 1; }
           sudo apt-get update -qq && sudo apt-get install -y -qq lftp
           OPTS=""
@@ -68,6 +68,14 @@ jobs:
           # с ошибкой и пароль открытым текстом не уйдёт. Пароль берётся из LFTP_PASSWORD.
           # Сначала заливка, потом удаление (поведение lftp по умолчанию; --delete-first не используем).
           # Исключения: то, что создаёт хостинг и чего нет в сборке (не удаляем и не перезаписываем).
+          LFTP_SET="set cmd:fail-exit yes; set ftp:ssl-force yes; set ftp:ssl-protect-data yes; set ssl:verify-certificate yes; set ftp:passive-mode yes; set net:max-retries 3; set net:timeout 30;"
+          # Страховка: в корне подписки лежат httpdocs/, error_docs/, logs/. Если они видны в целевой
+          # папке, значит, путь или пользователь указаны неверно — деплой останавливается до любых изменений.
+          LISTING=$(lftp -u "$FTP_USER" --env-password "ftp://$FTP_HOST" -e "$LFTP_SET cd \"$FTP_PATH\"; cls -1 -a; quit")
+          echo "Содержимое целевой папки:"; echo "$LISTING"
+          if echo "$LISTING" | grep -qE '^(httpdocs|error_docs|logs)/?$'; then
+            echo '::error::Целевая папка похожа на корень подписки (httpdocs/, error_docs/ или logs/). Деплой остановлен.'; exit 1
+          fi
           lftp -u "$FTP_USER" --env-password "ftp://$FTP_HOST" -e "
             set cmd:fail-exit yes;
             set ftp:ssl-force yes;
