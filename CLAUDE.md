@@ -64,13 +64,13 @@ Frontend (`src/`):
 
 - **Локальное:** `npm ci`, затем `npm run dev` → http://localhost:4321 (HMR). PHP локально не установлен, поэтому `public/api/` здесь не исполняется. Форма на dev-сервере работает как на превью: через `leadEmailEndpoint`, то есть шлёт реальное письмо.
 - **Превью — GitHub Pages** (https://intekko.github.io/): `pages.yml` собирает сайт при push в `main`, ежедневно и вручную. PHP там нет: `dist/api` и `.htaccess` удаляются при сборке, заявки идут через FormSubmit, график берётся из снимка. **Push в `main` = публикация превью.**
-- **Прод — hoster.kz** (https://intekko.kz, Apache + PHP): `deploy-hoster.yml` запускается только вручную (`workflow_dispatch`) и выкладывает `dist/` по SFTP через `lftp mirror -R --only-newer`. Файлы, удалённые из `dist/`, на сервере остаются. Деплой, правка `config.php` и проверки на проде — только по согласованию с пользователем. Ручная правка файлов на сервере не применяется, исключение — `config.php` вне webroot: он заводится вручную по `config/config.example.php`.
+- **Прод — hoster.kz** (https://intekko.kz, Apache + PHP): `deploy-hoster.yml` запускается только вручную (`workflow_dispatch`) и выкладывает `dist/` по FTPS (явный TLS, порт 21; SSH и SFTP на хостинге нет) через `lftp mirror -R --only-newer --delete`. Файлы, удалённые из `dist/`, удаляются и на сервере (кроме исключений из workflow); первый запуск — всегда `dry_run`. Деплой, правка `config.php` и проверки на проде — только по согласованию с пользователем. Ручная правка файлов на сервере не применяется, исключение — `config.php` вне webroot: он заводится вручную по `config/config.example.php`.
 
 Что где вступает в силу:
 
 | Что изменил | Что сделать |
 |---|---|
-| `src/` (страницы, компоненты, стили, `main.ts`) и `src/data/*.json` | dev — HMR; превью — push в `main`; прод — запуск «Deploy to hoster.kz (SFTP)» |
+| `src/` (страницы, компоненты, стили, `main.ts`) и `src/data/*.json` | dev — HMR; превью — push в `main`; прод — запуск «Deploy to hoster.kz (FTP)» |
 | `public/api/*.php` | локально не исполняется; работает после деплоя на hoster.kz |
 | `public/.htaccess` (редиректы, CSP, HSTS) | действует только на hoster.kz, на превью удаляется |
 | `config.php` (секреты сервера) | правится на сервере вне репозитория, по согласованию |

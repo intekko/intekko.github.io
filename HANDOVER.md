@@ -39,13 +39,15 @@ npm run fetch-schedule   # снимок графика (нужна переме�
 
 ## 5. Деплой
 - **Превью:** https://intekko.github.io/ — workflow `.github/workflows/pages.yml` запускается при push в `main`, ежедневно в 06:17 (Астана) и вручную.
-- **Боевой:** workflow `.github/workflows/deploy-hoster.yml` (SFTP, запуск вручную). Пошаговый план — в `docs/deploy.md`.
+- **Боевой:** workflow `.github/workflows/deploy-hoster.yml` (FTPS, запуск вручную, по умолчанию dry-run). Пошаговый план — в `docs/deploy.md`.
 
 ## 6. Секреты и доступы (значения в пакет НЕ входят)
 Получите у заказчика или заведите заново:
 
-**GitHub репозиторий → Settings → Secrets / Variables (Actions)**
-- `SFTP_HOST`, `SFTP_USER`, `SFTP_PASSWORD`, `SFTP_PATH` — secrets, доступ к hoster.kz
+**GitHub репозиторий → Settings → Environments → `production`** (не секреты репозитория; см. `docs/deploy.md`)
+- `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_PATH` — доступ к hoster.kz по FTP (SFTP на хостинге нет)
+
+**GitHub репозиторий → Settings → Variables (Actions)**
 - `SCHEDULE_CSV_URL` — variable, CSV-ссылка на Google Таблицу графика
 
 **`config.php` на сервере (вне webroot, по шаблону `config/config.example.php`)**
@@ -61,7 +63,7 @@ npm run fetch-schedule   # снимок графика (нужна переме�
 **Ждёт доступов или решений заказчика (PRD §14):**
 - [ ] Вебхук Bitrix24 и коды пользовательских полей лида
 - [ ] Google Таблица графика → `SCHEDULE_CSV_URL`; заменить демо-даты
-- [ ] Доступы к hoster.kz (SFTP, SMTP), выпуск SSL, перенос DNS (MX-записи не трогать)
+- [ ] Доступы к hoster.kz (FTP, SMTP), выпуск SSL, перенос DNS (MX-записи не трогать)
 - [ ] Счётчик Яндекс Метрики → `metrikaId` в `site.json`
 - [ ] Текст политики обработки ПДн (`src/pages/privacy.astro`)
 - [ ] Подтверждение контактов и адреса, права на логотипы клиентов
