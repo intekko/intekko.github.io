@@ -103,32 +103,6 @@
       "status": "open",
       "seats_left": null,
       "note": ""
-    },
-    {
-      "id": "2027-02-nebosh-ast",
-      "course_slug": "nebosh-igc",
-      "start_date": "2027-02-15",
-      "end_date": "2027-02-26",
-      "country": "Казахстан",
-      "city": "Астана",
-      "format": "Очный класс",
-      "language": "RU",
-      "status": "planned",
-      "seats_left": null,
-      "note": "Готовится аккредитация NEBOSH"
-    },
-    {
-      "id": "2026-10-rospa-alm",
-      "course_slug": "rospa-defensive-driving",
-      "start_date": "2026-10-20",
-      "end_date": "2026-10-21",
-      "country": "Казахстан",
-      "city": "Алматы",
-      "format": "Очный класс",
-      "language": "RU",
-      "status": "closed",
-      "seats_left": null,
-      "note": "Прошедшая дата – скрывается автоматически"
     }
   ]
 }
