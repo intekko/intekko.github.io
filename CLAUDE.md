@@ -26,9 +26,10 @@
 - **Конфигурация:**
   - несекретная — `src/data/site.json` и `astro.config.mjs` (`SITE_URL`, `BASE_PATH` берутся из окружения CI);
   - секреты сервера — `config.php` вне webroot (шаблон `config/config.example.php`). Путь задаёт `INTEKKO_CONFIG`, по умолчанию `config.php` лежит уровнем выше webroot;
-  - секреты CI — GitHub Secrets/Variables (`SFTP_*`, `SCHEDULE_CSV_URL`).
+  - секреты CI — GitHub Secrets/Variables: `FTP_*` в environment `production`, `SCHEDULE_CSV_URL`;
+  - локальные переменные (токен GitHub, FTP, переменные сборки) — `.env` по шаблону `.env.example`. Сборка его сама не читает: `node --env-file=.env …` или переменные окружения. В CI `.env` не используется, секреты сервера в него не кладутся.
 
-  `.env` в проекте нет. `config/config.php`, `.env`, `github.token` — в `.gitignore`.
+  `config/config.php`, `.env`, `github.token` — в `.gitignore`.
 
 ## Инварианты
 
