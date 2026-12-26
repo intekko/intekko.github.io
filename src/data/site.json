@@ -9,6 +9,6 @@
   },
   "leadEndpoint": "/api/lead.php",
   "metrikaId": null,
-  "leadEmail": "info@intekko.kz",
-  "leadEmailEndpoint": "https://formsubmit.co/ajax/info@intekko.kz"
+  "leadEmail": "sales@intekko.kz",
+  "leadEmailEndpoint": "https://formsubmit.co/ajax/sales@intekko.kz"
 }
