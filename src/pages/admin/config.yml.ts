@@ -136,7 +136,7 @@ const catalog = {
   description: 'Новый курс появляется на сайте и в списке «Курс» графика через 1–3 минуты после сохранения (страницу админки нужно обновить). Перед удалением курса удалите его даты из графика, иначе сайт не пересоберётся.',
   view_groups: [{ label: 'Направление', field: 'direction' }, { label: 'Подгруппа', field: 'subgroup' }],
   fields: [
-    { name: 'slug', label: 'Адрес (slug)', widget: 'string', pattern: P.slug, unique: true, hint: 'Часть адреса страницы, латиницей. У существующего курса не менять: на него ссылаются график и внешние ссылки.' },
+    { name: 'slug', label: 'Адрес (slug)', widget: 'string', pattern: P.slug, unique: true, hint: 'Часть адреса страницы, латиницей. Задаётся один раз при создании курса. Если изменить адрес существующего курса, сайт не обновится — сборка отклонит такую правку.' },
     { name: 'direction', label: 'Направление', widget: 'select', options: directions.map((d) => ({ label: d.title, value: d.slug })) },
     { name: 'subgroup', label: 'Подгруппа', widget: 'string', required: false, hint: 'Подзаголовок внутри направления, напр. «ДОПОГ/ADR». Пишите точно так же, как у соседних курсов; можно оставить пустым.' },
     { name: 'title', label: 'Полное название', widget: 'string' },

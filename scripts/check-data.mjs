@@ -2,6 +2,7 @@
 // поэтому всё, что CMS могла пропустить (ручная правка JSON, старый конфиг админки), ловим здесь, до публикации.
 // Справочники (города, форматы, языки, статусы, шаблоны) — src/data/options.json, те же, что у сайта и админки.
 import { readFileSync, existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 const text = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 const read = (p) => JSON.parse(text(p));
 const contacts = read('../src/data/contacts.json');
@@ -113,6 +114,29 @@ for (const [i, a] of (consulting.areas || []).entries()) {
 }
 for (const [i, s] of (consulting.services || []).entries()) if (!filled(s)) errors.push(`[consulting услуга ${i + 1}] пустая строка`);
 if (!consulting.services?.length) errors.push('[consulting] список услуг пуст');
+
+// Адрес (slug) существующего курса не меняется: на него ссылаются график, страницы и внешние ссылки.
+// Админка не умеет делать поле нередактируемым только после создания, поэтому смену ловим здесь.
+// База — последняя выкладка на hoster.kz (тег deployed-prod), без него — предыдущий коммит.
+// Смена адреса = прежний slug пропал, новый появился, а число курсов то же. Удаление и создание курса
+// по отдельности это правило не задевает.
+{
+  let base = null, baseRef = null;
+  for (const ref of ['deployed-prod', 'HEAD~1']) {
+    try {
+      base = JSON.parse(execFileSync('git', ['show', `${ref}:src/data/courses.json`], { cwd: new URL('..', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+      baseRef = ref; break;
+    } catch { /* нет тега/истории (мелкий checkout) — пробуем следующую базу */ }
+  }
+  if (!Array.isArray(base)) console.warn('check-data: нет предыдущей версии courses.json в git — проверка смены адресов курсов пропущена');
+  else {
+    const before = new Set(base.map((c) => c.slug)), now = new Set(courses.map((c) => c.slug));
+    const gone = [...before].filter((s) => !now.has(s)), added = [...now].filter((s) => !before.has(s));
+    if (gone.length && added.length && base.length === courses.length)
+      errors.push(`[courses] похоже, изменён адрес (slug) курса: ${gone.join(', ')} → ${added.join(', ')} (по сравнению с ${baseRef}). ` +
+        'Адрес существующего курса менять нельзя — верните прежний. Если нужен курс с новым адресом: уберите даты старого из графика, удалите его и создайте новый — отдельными сохранениями.');
+  }
+}
 
 if (errors.length) { console.error('check-data: ошибки в данных сайта (src/data/*.json):\n' + errors.map((e) => '  - ' + e).join('\n')); process.exit(1); }
 console.log(`check-data: OK (${courses.length} курсов, ${directions.length} направлений, ${contacts.phones.length} телефон(а), ${sched.items.length} дат в графике, ${ICON_NAMES.size} иконок)`);
