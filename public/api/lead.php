@@ -30,9 +30,9 @@ $text = $fields['TITLE'] . "\n\nИмя: {$lead['name']}\nТелефон: {$lead[
 // 'bitrix' — лид в Bitrix24, письмо на fallback_email только при сбое Bitrix.
 if (($CONFIG['lead_channel'] ?? 'email') !== 'bitrix') {
     $to = $CONFIG['lead_email'] ?? $CONFIG['fallback_email'];
-    if (smtp_send($CONFIG, $to, $fields['TITLE'], $text, $lead['email'])) json_out(['ok' => true]);
-    // Письмо не ушло: лог вне webroot и ошибка — сайт предложит отправить заявку в WhatsApp.
-    log_line($CONFIG['storage_dir'] . '/leads-failed.log', ['error' => 'smtp', 'fields' => $fields]);
+    if (smtp_send($CONFIG, $to, $fields['TITLE'], $text, $lead['email'], $smtpError)) json_out(['ok' => true]);
+    // Письмо не ушло: лог вне webroot (с причиной от SMTP) и ошибка — сайт предложит отправить заявку в WhatsApp.
+    log_line($CONFIG['storage_dir'] . '/leads-failed.log', ['error' => 'smtp', 'smtp_error' => $smtpError, 'fields' => $fields]);
     json_out(['ok' => false, 'error' => 'send_failed'], 502);
 }
 
@@ -44,6 +44,8 @@ $res = bitrix_lead_add($fields, $CONFIG);
 if (!$res['ok']) {
     // Запасной канал: письмо + лог (вне webroot). Пользователь всё равно видит «Спасибо».
     log_line($CONFIG['storage_dir'] . '/leads-failed.log', ['error' => $res['error'], 'fields' => $fields]);
-    smtp_send($CONFIG, $CONFIG['fallback_email'], 'Заявка с сайта (Bitrix недоступен)', $text, $lead['email']);
+    if (!smtp_send($CONFIG, $CONFIG['fallback_email'], 'Заявка с сайта (Bitrix недоступен)', $text, $lead['email'], $smtpError)) {
+        log_line($CONFIG['storage_dir'] . '/leads-failed.log', ['error' => 'smtp_fallback', 'smtp_error' => $smtpError]);
+    }
 }
 json_out(['ok' => true]);
