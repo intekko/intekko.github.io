@@ -1,9 +1,19 @@
 name: Deploy to hoster.kz (FTP)
-# Запускается только вручную. На виртуальном хостинге hoster.kz есть только FTP (порт 21), SSH и SFTP нет.
-# Секреты FTP_HOST, FTP_USER, FTP_PASSWORD, FTP_PATH хранятся в environment «production», а не в репозитории:
-# их получает только job deploy, и только после одобрения владельцем (Settings → Environments → production).
+# На виртуальном хостинге hoster.kz есть только FTP (порт 21), SSH и SFTP нет.
 # Зеркалирование с удалением: на сервере исчезает всё, чего нет в dist/ (кроме исключений ниже).
-# По умолчанию dry_run=true: lftp только печатает, что зальёт и удалит. Для реального деплоя галочку нужно снять.
+#
+# Три способа запуска:
+# 1. Вручную (Run workflow) — любые изменения, environment «production» с одобрением владельца.
+#    По умолчанию dry_run=true: lftp только печатает, что зальёт и удалит.
+# 2. Сохранение в админке (push в main, меняющий src/data/) и 3. ночная пересборка — без одобрения,
+#    через environment «production-content», НО только если с последней выкладки (тег deployed-prod)
+#    изменились исключительно файлы src/data/*.json. Если среди изменений есть код, автовыкладки нет:
+#    в логе предупреждение, код выкладывается вручную (способ 1). Ночная пересборка нужна,
+#    чтобы прошедшие даты графика уходили с сайта (фильтрация идёт при сборке).
+#
+# Безопасность: environment «production-content» отдаёт FTP-секреты без одобрения любому workflow из main.
+# Это допустимо, пока право записи в репозиторий есть только у владельца. Перед добавлением редакторов
+# с правом Write схему нужно усилить (см. docs/deploy.md, «Автовыкладка данных»).
 on:
   workflow_dispatch:
     inputs:
@@ -11,14 +21,60 @@ on:
         description: 'Пробный прогон: только показать, что будет залито и удалено'
         type: boolean
         default: true
+  push:
+    branches: [main]
+    paths: ['src/data/**']
+  schedule:
+    - cron: '23 20 * * *'   # 01:23 по Астане
 permissions:
   contents: read
 concurrency:
   group: deploy-hoster
   cancel-in-progress: false
 jobs:
+  # Решает, выкладывать ли и через какой environment. Выполняются только git-команды из этого файла.
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.p.outputs.deploy }}
+      environment: ${{ steps.p.outputs.environment }}
+      dry_run: ${{ steps.p.outputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: p
+        env:
+          EVENT: ${{ github.event_name }}
+          DRY_INPUT: ${{ inputs.dry_run }}
+        run: |
+          out() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
+          if [ "$EVENT" = workflow_dispatch ]; then
+            out deploy true; out environment production; out dry_run "$DRY_INPUT"
+            echo "Ручной запуск: environment production (с одобрением), dry_run=$DRY_INPUT"; exit 0
+          fi
+          out dry_run false
+          BASE=$(git rev-parse -q --verify 'refs/tags/deployed-prod^{commit}' || true)
+          if [ -z "$BASE" ]; then
+            echo '::warning::Нет тега deployed-prod (ещё не было выкладки этим workflow). Автовыкладка пропущена — запустите выкладку вручную.'
+            out deploy false; exit 0
+          fi
+          if ! git merge-base --is-ancestor "$BASE" HEAD; then
+            echo "::warning::Тег deployed-prod ($BASE) не предок текущего main. Автовыкладка пропущена — запустите выкладку вручную."
+            out deploy false; exit 0
+          fi
+          CHANGED=$(git diff --name-only "$BASE" HEAD)
+          OTHER=$(printf '%s\n' "$CHANGED" | grep -v -E '^src/data/[^/]+\.json$' | grep -v '^$' || true)
+          echo "Изменено с последней выкладки ($BASE):"; printf '%s\n' "${CHANGED:-—}"
+          if [ -n "$OTHER" ]; then
+            echo "::warning::С последней выкладки изменён не только контент — автовыкладка пропущена, нужен ручной запуск с одобрением. Файлы: $(echo $OTHER)"
+            out deploy false; exit 0
+          fi
+          out deploy true; out environment production-content
+          echo 'Изменены только данные (или ничего) — автовыкладка через production-content.'
   # Сборка выполняет код из репозитория (npm ci, скрипты сборки), поэтому секретов здесь нет.
   build:
+    needs: plan
+    if: needs.plan.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,9 +98,12 @@ jobs:
           retention-days: 1
   # Здесь нет checkout и npm: код из репозитория рядом с паролем не исполняется.
   deploy:
-    needs: build
+    needs: [plan, build]
+    if: needs.plan.outputs.deploy == 'true'
     runs-on: ubuntu-latest
-    environment: production
+    environment: ${{ needs.plan.outputs.environment }}
+    permissions:
+      contents: write   # только чтобы переставить тег deployed-prod после выкладки
     steps:
       - uses: actions/download-artifact@v4
         with: { name: dist, path: dist }
@@ -54,7 +113,7 @@ jobs:
           FTP_USER: ${{ secrets.FTP_USER }}
           LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
           FTP_PATH: ${{ secrets.FTP_PATH }}
-          DRY_RUN: ${{ inputs.dry_run }}
+          DRY_RUN: ${{ needs.plan.outputs.dry_run }}
         run: |
           # FTP-пользователь деплоя в Plesk заперт в httpdocs: для него папка сайта — это «/».
           # mirror --delete в корне аккаунта стёр бы config.php, логи и почтовые настройки,
@@ -87,7 +146,7 @@ jobs:
             set ftp:passive-mode yes;
             set net:max-retries 3;
             set net:timeout 30;
-            mirror -R --only-newer --delete --verbose $OPTS \
+            mirror -R --only-newer --delete --parallel=4 --verbose $OPTS \
               --exclude-glob .well-known/ \
               --exclude-glob cgi-bin/ \
               --exclude-glob stats/ \
@@ -102,3 +161,17 @@ jobs:
               --exclude-glob .ftpquota \
               dist/ $FTP_PATH;
             quit"
+      # Метка «что сейчас на сервере»: от неё plan считает, изменился ли с тех пор только контент.
+      - name: Отметить выложенный коммит тегом deployed-prod
+        if: needs.plan.outputs.dry_run != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          if gh api "repos/$REPO/git/ref/tags/deployed-prod" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$REPO/git/refs/tags/deployed-prod" -f sha="$SHA" -F force=true >/dev/null
+          else
+            gh api -X POST "repos/$REPO/git/refs" -f ref=refs/tags/deployed-prod -f sha="$SHA" >/dev/null
+          fi
+          echo "deployed-prod → $SHA"
