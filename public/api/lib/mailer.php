@@ -7,6 +7,9 @@ declare(strict_types=1);
  */
 function smtp_send(array $c, string $to, string $subject, string $text, string $replyTo = '', ?string &$error = null): bool {
     $error = null;
+    // smtp_transport = 'mail': отправка через локальную почтовую службу сервера (sendmail Plesk), без сетевого подключения.
+    // Нужна, когда хостинг закрывает исходящие подключения к SMTP-портам (на hoster.kz 465 даёт таймаут).
+    if (($c['smtp_transport'] ?? 'smtp') === 'mail') return mail_send($c, $to, $subject, $text, $replyTo, $error);
     $host = ($c['smtp_secure'] === 'ssl' ? 'ssl://' : '') . $c['smtp_host'];
     $fp = @stream_socket_client($host . ':' . $c['smtp_port'], $errno, $errstr, 8);
     if (!$fp) { $error = "connect {$c['smtp_host']}:{$c['smtp_port']}: [$errno] " . ($errstr ?: (error_get_last()['message'] ?? 'unknown')); return false; }
@@ -41,4 +44,19 @@ function smtp_send(array $c, string $to, string $subject, string $text, string $
     $cmd('QUIT', '221');
     fclose($fp);
     return true;
+}
+
+/** Письмо через PHP mail() (локальный sendmail). Те же заголовки, что у SMTP-варианта; конверт отправителя — smtp_from. */
+function mail_send(array $c, string $to, string $subject, string $text, string $replyTo = '', ?string &$error = null): bool {
+    $error = null;
+    $from = (string)($c['smtp_from'] ?? '');
+    if (!filter_var($from, FILTER_VALIDATE_EMAIL) || !filter_var($to, FILTER_VALIDATE_EMAIL)) { $error = 'mail: invalid from/to'; return false; }
+    if (!function_exists('mail')) { $error = 'mail: function mail() disabled'; return false; }
+    $headers = "From: INTEKKO site <$from>\r\n"
+        . ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL) ? "Reply-To: <$replyTo>\r\n" : '')
+        . "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64";
+    error_clear_last();
+    $ok = @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', chunk_split(base64_encode($text)), $headers, '-f' . $from);
+    if (!$ok) $error = 'mail: ' . (error_get_last()['message'] ?? 'mail() returned false');
+    return $ok;
 }

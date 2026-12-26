@@ -9,6 +9,7 @@ return [
     'bitrix_uf' => ['course' => 'UF_CRM_COURSE', 'schedule_date' => 'UF_CRM_SCHEDULE_DATE', 'city' => 'UF_CRM_CITY', 'participants' => 'UF_CRM_PARTICIPANTS'],
     'smartcaptcha_server_key' => '',
     'fallback_email' => 'sales@intekko.kz',
+    'smtp_transport' => 'mail',                                         // 'mail' — локальный sendmail (на hoster.kz исходящий SMTP закрыт); 'smtp' — по сети
     'smtp_host' => 'pkz17.hoster.kz', 'smtp_port' => 465, 'smtp_secure' => 'ssl',
     'smtp_user' => 'site@intekko.kz', 'smtp_pass' => '', 'smtp_from' => 'site@intekko.kz',
     'storage_dir' => __DIR__ . '/intekko-data',                         // логи и кэш — вне webroot, срок хранения логов 30 дней
