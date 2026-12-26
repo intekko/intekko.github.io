@@ -1,6 +1,6 @@
 # Сайт INTEKKO (intekko.kz)
 
-Сайт учебного центра ТОО «INTEKKO» (обучение по ОТ, ТБ и HSE): каталог курсов, график, форма заявки с передачей лида в Bitrix24. Пользователи — посетители сайта, входа и учётных записей нет. Контент правит менеджер заказчика: каталог — в JSON в репозитории, график — в Google Таблице. ТЗ — [`PRD.md`](PRD.md), состояние передачи — [`HANDOVER.md`](HANDOVER.md).
+Сайт учебного центра ТОО «INTEKKO» (обучение по ОТ, ТБ и HSE): каталог курсов, график, форма заявки с передачей лида в Bitrix24. Пользователи — посетители сайта, входа и учётных записей нет. Контент правит менеджер заказчика: каталог и график — в JSON в репозитории, через админку `/admin/`. ТЗ — [`PRD.md`](PRD.md), состояние передачи — [`HANDOVER.md`](HANDOVER.md).
 
 Этот файл — источник правил для людей и агентов. Здесь только то, что не видно из кода: инварианты, причины решений, порядок работы. Подробности — в документах, на которые он ссылается.
 
@@ -8,25 +8,23 @@
 
 - **Frontend и сборка:** Astro 5 (статическая сборка в `dist/`, `trailingSlash: 'always'`, `build.format: 'directory'`), TypeScript (strict), чистый CSS без UI-фреймворка (`src/styles/global.css`), шрифты из `@fontsource`, поиск — Fuse.js. Node.js 22 (в CI). Клиентский JS — один файл `src/scripts/main.ts`: поиск и фильтры каталога, график, форма заявки. Общего API-клиента нет; запросы к API — в `main.ts` (`timedFetch`, `sendPrimary`, `sendEmail`).
 - **Backend:** PHP ≥ 8.1 без фреймворка и Composer, нужны `curl`, `json`, `mbstring`. Код — `public/api/`. Astro копирует его в `dist/api/` как статику, исполняется он только на hoster.kz (Apache).
-- **Фоновые задачи:** очередей и воркеров нет. Единственное расписание — ежедневная пересборка превью в `.github/workflows/pages.yml` (06:17 по Астане), она обновляет снимок графика.
+- **Фоновые задачи:** очередей и воркеров нет. Единственное расписание — ежедневная пересборка превью в `.github/workflows/pages.yml` (06:17 по Астане), она убирает из графика прошедшие даты (они отфильтровываются при сборке).
 - **БД:** нет. Данные:
   - `src/data/courses.json` — каталог (направления и курсы); `src/data/site.json` — контакты, цифры, аккредитации, эндпоинты, `metrikaId`;
-  - `src/data/schedule.snapshot.json` — снимок графика из Google Таблицы, его пишет `scripts/fetch-schedule.mjs` при сборке (сейчас там демонстрационные даты);
-  - на проде график отдаёт ещё и `public/api/schedule.php` (CSV → JSON, кэш 15 минут в `storage_dir`);
-  - файлы сервера (логи заявок, rate-limit, кэш графика) лежат в `storage_dir` вне webroot.
+  - `src/data/schedule.json` — график; его правит менеджер в админке `/admin/` (Sveltia CMS, каждое сохранение — коммит в `main`). Своего API у графика нет: и превью, и прод показывают то, что попало в сборку;
+  - файлы сервера (логи заявок, rate-limit) лежат в `storage_dir` вне webroot.
 - **Внешние сервисы:**
   - Bitrix24 — входящий вебхук `crm.lead.add`, адаптер `public/api/lib/bitrix.php`;
   - SMTP hoster.kz — запасной канал для заявок;
   - Yandex SmartCaptcha — включается, если задан `smartcaptcha_server_key`; при недоступности сервиса заявку не блокирует;
-  - Google Таблица — опубликованный CSV графика;
   - Яндекс Метрика — `metrikaId` в `site.json`;
   - FormSubmit.co — отправка заявок письмом, только на превью (`leadEmailEndpoint` в `site.json`).
 
-  Автоматической проверки доступности нет. Bitrix проверяется режимом `bitrix_dry_run` и логом `leads-failed.log`. Если Google недоступен, `schedule.php` отдаёт последний кэш (без кэша — 503 `source_unavailable`), а `fetch-schedule` оставляет прежний снимок.
+  Автоматической проверки доступности нет. Bitrix проверяется режимом `bitrix_dry_run` и логом `leads-failed.log`.
 - **Конфигурация:**
   - несекретная — `src/data/site.json` и `astro.config.mjs` (`SITE_URL`, `BASE_PATH` берутся из окружения CI);
   - секреты сервера — `config.php` вне webroot (шаблон `config/config.example.php`). Путь задаёт `INTEKKO_CONFIG`, по умолчанию `config.php` лежит уровнем выше webroot;
-  - секреты CI — GitHub Secrets/Variables: `FTP_*` в environment `production`, `SCHEDULE_CSV_URL`;
+  - секреты CI — GitHub Secrets/Variables: `FTP_*` в environment `production`;
   - локальные переменные (токен GitHub, FTP, переменные сборки) — `.env` по шаблону `.env.example`. Сборка его сама не читает: `node --env-file=.env …` или переменные окружения. В CI `.env` не используется, секреты сервера в него не кладутся.
 
   `config/config.php`, `.env`, `github.token` — в `.gitignore`.
@@ -41,12 +39,12 @@
    - в ответы API данные заявки не возвращаются;
    - FormSubmit.co — зарубежный сервис, поэтому он допустим только на превью. На боевом хостинге `leadEmailEndpoint` в `site.json` должен быть пустым;
    - секреты лежат только в `config.php` вне webroot и в GitHub Secrets, в коде и в `src/data/` их быть не может.
-3. **Ошибки наружу — без трейсбеков.** API отвечает через `json_out()` машинным кодом (`method`, `bad_json`, `rate_limited`, `captcha`, `config_missing`, `source_unavailable`) или полем `errors` с текстом для пользователя. Ответ Bitrix и ошибки curl пишутся только в лог.
+3. **Ошибки наружу — без трейсбеков.** API отвечает через `json_out()` машинным кодом (`method`, `bad_json`, `rate_limited`, `captcha`, `config_missing`, `send_failed`) или полем `errors` с текстом для пользователя. Ответ Bitrix и ошибки curl пишутся только в лог.
 
 ## Слои
 
 Backend (`public/api/`):
-- `public/api/*.php` — точки входа (`lead.php`, `schedule.php`): подключают `lib/`, вызывают `cors()`, проверяют метод, вызывают функции из `lib/`, отвечают через `json_out()`.
+- `public/api/*.php` — точки входа (сейчас одна — `lead.php`): подключают `lib/`, вызывают `cors()`, проверяют метод, вызывают функции из `lib/`, отвечают через `json_out()`.
 - `public/api/lib/` — функции: `bootstrap.php` (конфиг, `json_out`, `cors`, `log_line`), `validate.php`, `ratelimit.php`, `captcha.php`, `bitrix.php`, `mailer.php`. Формат лида Bitrix24 известен только `bitrix.php`, при смене CRM меняется только он.
 - БД, ORM и миграций нет.
 
@@ -56,14 +54,14 @@ Frontend (`src/`):
 - `lib/util.ts` — доступ к данным, ссылки `url()` с учётом `BASE_PATH`, справочники подписей (форматы, сертификаты, статусы графика).
 - `scripts/main.ts` — весь клиентский JS. `i18n/ru.json` — строки интерфейса.
 
-Скрипты (`scripts/`): `check-data.mjs` проверяет данные, его запускает `npm run build`; `fetch-schedule.mjs` делает снимок графика.
+Скрипты (`scripts/`): `check-data.mjs` проверяет данные, его запускает `npm run build`; `copy-cms.mjs` копирует Sveltia CMS из `node_modules` в `public/admin/cms/` (запускают `dev` и `build`).
 
 **Legacy, не расширять:** `scripts/build-courses.py` — одноразовый генератор `courses.json` из Приложения А PRD. Теперь JSON правится вручную, и повторный запуск генератора перезапишет эти правки.
 
 ## Окружения
 
 - **Локальное:** `npm ci`, затем `npm run dev` → http://localhost:4321 (HMR). PHP локально не установлен, поэтому `public/api/` здесь не исполняется. Форма на dev-сервере работает как на превью: через `leadEmailEndpoint`, то есть шлёт реальное письмо.
-- **Превью — GitHub Pages** (https://intekko.github.io/): `pages.yml` собирает сайт при push в `main`, ежедневно и вручную. PHP там нет: `dist/api` и `.htaccess` удаляются при сборке, заявки идут через FormSubmit, график берётся из снимка. **Push в `main` = публикация превью.**
+- **Превью — GitHub Pages** (https://intekko.github.io/): `pages.yml` собирает сайт при push в `main`, ежедневно и вручную. PHP там нет: `dist/api` и `.htaccess` удаляются при сборке, заявки идут через FormSubmit. **Push в `main` = публикация превью.**
 - **Прод — hoster.kz** (https://intekko.kz, Apache + PHP): `deploy-hoster.yml` запускается только вручную (`workflow_dispatch`) и выкладывает `dist/` по FTPS (явный TLS, порт 21; SSH и SFTP на хостинге нет) через `lftp mirror -R --only-newer --delete`. Файлы, удалённые из `dist/`, удаляются и на сервере (кроме исключений из workflow); первый запуск — всегда `dry_run`. Деплой, правка `config.php` и проверки на проде — только по согласованию с пользователем. Ручная правка файлов на сервере не применяется, исключение — `config.php` вне webroot: он заводится вручную по `config/config.example.php`.
 
 Что где вступает в силу:
@@ -74,7 +72,7 @@ Frontend (`src/`):
 | `public/api/*.php` | локально не исполняется; работает после деплоя на hoster.kz |
 | `public/.htaccess` (редиректы, CSP, HSTS) | действует только на hoster.kz, на превью удаляется |
 | `config.php` (секреты сервера) | правится на сервере вне репозитория, по согласованию |
-| график в Google Таблице | превью — при следующей сборке (ежедневно или вручную); прод — `schedule.php`, кэш до 15 минут |
+| график и разделы в админке `/admin/` | превью — сборка сразу после сохранения (коммит в `main`); прод — запуск «Deploy to hoster.kz (FTP)». Прошедшие даты на проде уходят только при следующем деплое |
 | зависимости (`package.json`) | `npm install имя-пакета` → коммит `package-lock.json`; в CI — `npm ci` |
 | `astro.config.mjs`, workflows | проверить `npm run build` с `SITE_URL`/`BASE_PATH` из нужного workflow |
 
@@ -89,7 +87,7 @@ Frontend (`src/`):
 - Проверка не портит данные и никого не беспокоит:
   - форму на dev, превью и проде без согласования не отправлять — заявка уходит реальным письмом на sales@intekko.kz или лидом в Bitrix24;
   - тестовые лиды — только в режиме dry-run;
-  - Google Таблицу графика не править.
+  - в админке `/admin/` ничего не сохранять ради проверки: сохранение — коммит в `main` и публикация превью.
 
 ## Документация
 
